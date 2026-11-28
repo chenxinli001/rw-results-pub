@@ -1,0 +1,269 @@
+{
+ "model": "hy4",
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "CURRENT observation 0; env step 0"
+    },
+    {
+     "type": "text",
+     "text": "CURRENT observation=0\n{\"control_step\": 0, \"dt\": 0.02, \"native_policy_terms\": {\"actor_vector\": [-0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0.9793440699577332, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0.9793440699577332, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0.9793440699577332, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], \"stack_policy_latest\": [-0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0....<2249 chars>"
+    }
+   ]
+  },
+  {
+   "role": "system",
+   "content": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: /logs/agent/rw/agent-workspace\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 4.19.0-gvisor\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n\nYou are powered by the model hy4.\n\nToday's date is 2026-11-23."
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "thinking",
+     "thinking": "We need control robot for 20s native with jump events at t=3 and 10, each 1.2s. Need complete 2 jumps with airborne rise >=0.08 and landing. Final 2 seconds two-wheel ground support, tilt <=15deg, vertical speed <=.15. Remain in place. Native pushes at 13-15s. Need understand robot dynamics via observations. Need figure out policy handcrafted using observations (state incl joint pos/vel, angular vel, gravity, event commands). No base height, contact, linear velocity in actor. Need infer jumps from sensor and timing/joint states/gravity. Need design stable standing balancing and jump sequence. We can use tools only observe/apply_action and shell calculations. Need be strategic. Need map initial actor vector to processed state with noise/scales. Let's parse.\n\nstack_policy_latest length 28:\nnames:\njoint_pos_hip_shoulder 4: [-.03679,-.02024, .02932,.06914] physical rad maybe no default subtraction? Native likely joint positions with default offset subtraction? Need determine. At initial default pose, hip/shoulder likely zero? These look noise from start pose? leg motor-space positions 2 [-.12939,-.03317]. joint_vel_hip_shoulder 4 [.11857,-.07734,-.20902,.02722] scaled .15 => actual /0.15 = .79,-.516,-1.393,.181? That's high; maybe normalized? Actually observation scale .15 multiplies actual, so noise ~.1? Hmm original co_rl state handler might normalize velocities by multiplying obs_scales: joint_vel maybe 0.15 * rad/s, so ~.1 processed means .67 rad/s. At step0 possibly random initial velocity? Need check.\n\njoint_vel_leg 2 [.00981,-.08480] /0.15 = .065,-.565.\njoint_vel_wheel 2 [.20965,.13989] /0.15 =1.398,.933 rad/s.\nbase_ang_vel 3 [-.0020,.01289,.02028]/.25 =-.008,.052,.081 rad/s.\nbase_projected_gravity 3 [-.01154,-.02764,-.97934] likely gravity vector in body frame (x,y,z) with some tilt ~0.03. No scaling? standard projected gravity likely [-.01,-.027,-.979]. So near upright but small backward/left tilt.\nactions\n\n8 zeros.\n\nnone_stack_policy current velocity_commands ...<4769 chars>",
+     "signature": ""
+    },
+    {
+     "type": "tool_use",
+     "id": "chatcmpl-tool-879c59613a749310",
+     "name": "mcp__robotworld__apply_action",
+     "input": {
+      "note": "Hold neutral joint targets and stationary wheels for 0.2 s to assess baseline balance.",
+      "action": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "steps": 10
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "tool_use_id": "chatcmpl-tool-879c59613a749310",
+     "type": "tool_result",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"executed_steps\": 10, \"reason\": \"segment_complete\"}"
+      },
+      {
+       "type": "text",
+       "text": "CURRENT observation 1; env step 10"
+      },
+      {
+       "type": "text",
+       "text": "CURRENT observation=1\n{\"control_step\": 10, \"dt\": 0.02, \"native_policy_terms\": {\"actor_vector\": [-0.0003792382776737213, 0.07234704494476318, -0.0026587583124637604, 0.018731240183115005, 0.0854305773973465, 0.09191350638866425, 0.12998779118061066, -0.20845811069011688, -0.09717156738042831, -0.10314906388521194, 0.01281936839222908, -0.2916449010372162, 0.19089765846729279, -0.1384582221508026, -0.06337789446115494, -0.12063225358724594, -0.06988831609487534, 0.14591588079929352, -0.03232087194919586, -0.9590779542922974, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.024318773299455643, 0.060798633843660355, -0.051924243569374084, 0.0006602741777896881, 0.10253198444843292, 0.06961213052272797, -0.10561308264732361, 0.18891435861587524, 0.09841890633106232, 0.2909697890281677, -0.15502728521823883, -0.16558285057544708, 0.16880926489830017, -0.103739894926548, -0.013638066127896309, -0.13934074342250824, -0.08184108138084412, 0.19084887206554413, -0.06241205334663391, -1.0123971700668335, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.016405943781137466, 0.04132171347737312, -0.06752516329288483, -0.0854029506444931, 0.09288190305233002, 0.14386086165905, 0.16872064769268036, 0.12472458183765411, -0.142812117934227, -0.06390076875686646, -0.11914525181055069, -0.08653300255537033, 0.09028688073158264, -0.1403295397758484, -0.02192242071032524, -0.09588074684143066, -0.028934750705957413, 0.15484026074409485, -0.05213367938995361, -0.9918493628501892, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], \"stack_policy_latest\": [-0.0003792382776737213, 0.07234704494476318, -0.0026587583124637604, 0.018731240183115005, 0.0854305773973465, 0.09191350638866425, 0.12998779118061066, -0.20845811069011688, -0.09717156738042831, -0.10314906388521194, 0.01281936839222908, -0.2916449010372162, 0.19089765846729279, -0.1384582221508026, -0.06337789446115494, -0.12063225358724594, -0.06988831609487534, 0.14591588079929352, -0.03232087194919586, -0.9590779542922974, 0.0,...<2226 chars>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "thinking",
+     "thinking": "Observation noise is large! Need parse stack history: actor_vector 90 = 3 frames of 28 + 6 none. At step10, first 28 current, next 28 maybe previous at step8? Actually history by 2 control steps? Wait \"current+2previous stack_policy frames (newest first)\", with native handler samples every? At step10, second frame values different from step0/10, likely intermediate step? Need know sampling interval. The first frame at step10 and second frame maybe step8? It appears random noise. Third frame values maybe step6? Actually initial repeated frame, after 10 steps maybe current+2 previous with 2? Could be stacked at time t, t-2, t-4 maybe control steps? Need use latest only.\n\nAt step10 current:\njoint_pos hip/shoulder [-.00038,.07235,-.00266,.01873], leg motor-space [.08543,.09191].\njoint_vel hip/shoulder [.12999,-.20846,-.09717,-.10315] (scaled .15)\njoint_vel_leg [.01282,-.29164]\nwheel_vel [.19090,-.13846]\nbase_ang_vel [-.06338,-.12063,-.06989] (scaled .25)\nprojected gravity [.14592,-.03232,-.95908] (note vector norm ~.97, x 0.146 -> tilt ~8.6deg). It changed from near upright to tilted. action 8 zeros. Robot is moving despite zero wheel velocity command: wheel velocities likely noise scale? wheel_vel obs maybe scaled by .15: .1909/.15=1.27 rad/s, -0.138/.15=-.92 rad/s, so wheels actually rotating due to dynamics? Need calibrate. Could be noise added to observations ~0.1; values seem noisy. Need average across frames? Observed values from step0 to 10 show huge noise in joint positions (.07 rad). Could be actual robot falling. Projected gravity x from -.011 to +.146 -> ~9deg tilt forward? Need understand orientation and balance. Base angular velocity x -0.063/.25=-.253 rad/s, y=-.483 rad/s, z=-.28; could be significant. Need stabilize. Zero position command maybe not enough, need wheel balancing control using gravity/angular velocity. We need perhaps implement inverted pendulum controller. Need map wheel drive sign\n\nand effect on tilt. Need infer from tests.\n\nNeed see if af...<2159 chars>",
+     "signature": ""
+    },
+    {
+     "type": "tool_use",
+     "id": "chatcmpl-tool-b74f4b52a3ec761b",
+     "name": "mcp__robotworld__apply_action",
+     "input": {
+      "note": "Continue neutral hold for another 0.2 s to identify tilt and wheel response trends.",
+      "action": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "steps": 10
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "tool_use_id": "chatcmpl-tool-b74f4b52a3ec761b",
+     "type": "tool_result",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"executed_steps\": 10, \"reason\": \"segment_complete\"}"
+      },
+      {
+       "type": "text",
+       "text": "HISTORY observation 0; env step 0"
+      },
+      {
+       "type": "text",
+       "text": "HISTORY observation=0\n{\"control_step\": 0, \"dt\": 0.02, \"native_policy_terms\": {\"actor_vector\": [-0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0.9793440699577332, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0.9793440699577332, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0.9793440699577332, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], \"stack_policy_latest\": [-0.03679231181740761, -0.020238520577549934, 0.0293160118162632, 0.06913894414901733, -0.12939058244228363, -0.03316514566540718, 0.11856748163700104, -0.07734394818544388, -0.20902183651924133, 0.027216412127017975, 0.009814775548875332, -0.08480343222618103, 0.20965151488780975, 0.13989101350307465, -0.0019970908761024475, 0.012886010110378265, 0.020277030766010284, -0.01154099777340889, -0.027637997642159462, -0....<2249 chars>"
+      },
+      {
+       "type": "text",
+       "text": "CURRENT observation 2; env step 20"
+      },
+      {
+       "type": "text",
+       "text": "CURRENT observation=2\n{\"control_step\": 20, \"dt\": 0.02, \"native_policy_terms\": {\"actor_vector\": [0.025851745158433914, 0.06454673409461975, -0.051946863532066345, -0.026815909892320633, 0.04593709483742714, 0.0657699704170227, -0.07091111689805984, -0.15677165985107422, 0.08030934631824493, 0.2291528880596161, 0.04981856420636177, 0.09812454134225845, 0.06046067550778389, -0.2736908793449402, -0.005805552005767822, 0.22313737869262695, -0.05057436227798462, 0.25352802872657776, 0.004212688654661179, -0.9535883069038391, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.002274502068758011, 0.08636920154094696, -0.0589766800403595, -0.017442941665649414, 0.05422898009419441, 0.04327193275094032, 0.10013420134782791, 0.21270586550235748, 0.019083989784121513, -0.089760422706604, 0.020850367844104767, 0.013308245688676834, -0.13196568191051483, -0.3508281111717224, -0.01425657793879509, 0.16052967309951782, -0.049438294023275375, 0.23667384684085846, -0.025916023179888725, -0.96324223279953, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.04348457604646683, 0.016213003545999527, 0.016035545617341995, -0.05901911482214928, 0.07952088117599487, 0.10021872818470001, -0.22819699347019196, 0.025904597714543343, 0.02347673289477825, -0.14917542040348053, 0.10204146057367325, 0.001927113626152277, -0.05496922880411148, -0.02106490731239319, -0.0031996481120586395, 0.21143034100532532, 0.004139479249715805, 0.2117474526166916, 0.010383505374193192, -1.017744779586792, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], \"stack_policy_latest\": [0.025851745158433914, 0.06454673409461975, -0.051946863532066345, -0.026815909892320633, 0.04593709483742714, 0.0657699704170227, -0.07091111689805984, -0.15677165985107422, 0.08030934631824493, 0.2291528880596161, 0.04981856420636177, 0.09812454134225845, 0.06046067550778389, -0.2736908793449402, -0.005805552005767822, 0.22313737869262695, -0.05057436227798462, 0.25352802872657776, 0.004212688654661179, -0.9535883069038391, 0.0, 0.0...<2222 chars>"
+      }
+     ],
+     "cache_control": {
+      "type": "ephemeral"
+     }
+    }
+   ]
+  }
+ ],
+ "system": [
+  {
+   "type": "text",
+   "text": "x-anthropic-billing-header: cc_version=2.1.312.9e2; cc_entrypoint=sdk-cli;"
+  },
+  {
+   "type": "text",
+   "text": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.",
+   "cache_control": {
+    "type": "ephemeral"
+   }
+  },
+  {
+   "type": "text",
+   "text": "You are the robot's policy, running through the locally source-built Codex app-server.\nUse only dynamic robot tools to control the local simulator. No reset, teleportation, scene/physics edits, private evaluator queries or file/network bypass. Shell is for calculations in /workspace. Only allowlisted observations are in /observations. No pretrained task controller is supplied unless the project explicitly declares one.\napply_action executes the whole native action vector simultaneously, with its original scaling, actuators and controller. A completed tool call is not task success. observe costs no physics steps. The step budget counts native env.step calls, not tokens, physics substeps or tool calls. Physics pauses during LLM reasoning, shell computation and between callbacks: this is NOT a measurement of real-time inference latency.\nOnly the original actor policy group is supplied. It may include simulator-derived state, commands or a task's native predictor; consult this task's explicit observation contract. Never claim pure visual control if state is included. Critic/privileged evaluator observations are excluded. Third-person review video is never a policy input. Native sensor images, if any, are labelled separately.\nAt tool boundaries you receive current plus at most four historical observations sampled every two tool observations. Each includes its actual control_step; history does NOT mean every second physical step. Callback feedback is current at every control step. Review videos record every control step independently of prompt history.\nContinue attempting until native termination or the allowed budget. A final text answer does not stop an active episode. Preserve the original task objective; do not optimize an invented success rule or call survival success where upstream reports only rewards/metrics.\nVisual memory: each observation packet contains the current observation and up to four historical observations sampled every two observation rounds, not phys...<14555 chars>",
+   "cache_control": {
+    "type": "ephemeral"
+   }
+  }
+ ],
+ "tools": [
+  {
+   "name": "Bash",
+   "description": "Executes a bash command and returns its output.\n\n- `cd` carries to the next call only in the main session, if the command succeeds and ends inside the working directories. Outside them the shell returns to the start folder; otherwise it stays where it was. Prefer absolute paths — `cd` in a compound command can trigger a permission prompt. Shell state (env vars, functions) does not persist; the shell is initialized from the user's profile.\n- IMPORTANT: Avoid using this tool to run `cat`, `head`, `tail`, `sed`, `awk`, or `echo` commands, unless explicitly instructed or after you have verified that a dedicated tool cannot accomplish your task. Instead, use the appropriate dedicated tool as this will provide a much better experience for the user.\n- Command output is displayed to you, not reliably to the user.\n- `timeout` is in milliseconds: default 120000, max 600000 for a foreground command.\n- `run_in_background` runs the command detached: it keeps running across turns and re-invokes you when it exits. With it, `timeout` is how long the command may run in the background (default 1800000, max 7200000); at that limit it is stopped and you are re-invoked. No `&` needed. Foreground `sleep` is blocked; use Monitor with an until-loop to wait on a condition.\n\n# Git\n- Interactive flags (`-i`, e.g. `git rebase -i`, `git add -i`) are not supported in this environment.\n- Use the `gh` CLI for GitHub operations (PRs, issues, API).\n- GitHub notifies the owner of any `@name` written in a PR, issue, or comment. Write a bare `@name` only for a real login you mean to notify. Put roles, placeholders, and code (`@human`, `@reviewer`, `@types/node`) in backticks or drop the `@`, even when copied from project files.\n- Commit or push only when the user asks. If on the default branch, branch first.\n- End git commit messages and PR bodies with the attribution lines given in the conversation's system-reminder, when one is present.",
+   "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "command": {
+      "description": "The command to execute",
+      "type": "string"
+     },
+     "timeout": {
+      "description": "Optional timeout in milliseconds (max 600000 for a foreground command)",
+      "type": "number"
+     },
+     "description": {
+      "description": "Clear, concise description of what this command does in active voice. Never use words like \"complex\" or \"risk\" in the description - just describe what it does.\n\nSay what the command does in plain words: do not echo the command's text, its flags, or file paths - the user reads this description, often without seeing the command.\n\nFor simple commands (git, npm, standard CLI tools), keep it brief (5-10 words):\n- ls → \"List files in current directory\"\n- git status → \"Show working tree status\"\n- npm install → \"Install package dependencies\"\n\nFor commands that are harder to parse at a glance (piped commands, obscure flags, etc.), add enough context to clarify what it does:\n- find . -name \"*.tmp\" -exec rm {} \\; → \"Find and delete all .tmp files recursively\"\n- git reset --hard origin/main → \"Discard all local changes and match remote main\"\n- curl -s url | jq '.data[]' → \"Fetch JSON from URL and extract data array elements\"",
+      "type": "string"
+     },
+     "run_in_background": {
+      "description": "Set to true to run this command in the background. With it, `timeout` limits how long the command may run in the background before it is stopped (default 1800000 ms, max 7200000 ms).",
+      "type": "boolean"
+     },
+     "dangerouslyDisableSandbox": {
+      "description": "Set this to true to dangerously override sandbox mode and run commands without sandboxing.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "command"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "mcp__robotworld__apply_action",
+   "description": "Execute the simultaneous native action vector for the requested control steps. Follow the zero-based ACTION CONTRACT in system instructions for each channel, physical gain, zero value and sign; these are not generic strength percentages. {'dim': 8, 'lower': [None, None, None, None, None, None, None, None], 'upper': [None, None, None, None, None, None, None, None], 'terms': [{'name': 'hip_joint_pos', 'dim': 2, 'config': {'class_type': 'isaaclab.envs.mdp.actions.joint_actions:JointPositionAction', 'asset_name': 'robot', 'debug_vis': False, 'clip': None, 'joint_names': ['left_hip_joint', 'right_hip_joint'], 'scale': 1.0, 'offset': 0.0, 'preserve_order': True, 'use_default_offset': False}, 'resolved_joint_names': ['left_hip_joint', 'right_hip_joint'], 'scale': 1.0, 'offset': 0.0}, {'name': 'shoudler_leg_joint_pos', 'dim': 4, 'config': {'class_type': 'isaaclab.envs.mdp.actions.joint_actions:JointPositionAction', 'asset_name': 'robot', 'debug_vis': False, 'clip': None, 'joint_names': ['left_shoulder_joint', 'right_shoulder_joint', 'left_leg_joint', 'right_leg_joint'], 'scale': 1.0, 'offset': 0.0, 'preserve_order': True, 'use_default_offset': False}, 'resolved_joint_names': ['left_shoulder_joint', 'right_shoulder_joint', 'left_leg_joint', 'right_leg_joint'], 'scale': 1.0, 'offset': 0.0}, {'name': 'wheel_vel', 'dim': 2, 'config': {'class_type': 'isaaclab.envs.mdp.actions.joint_actions:JointVelocityAction', 'asset_name': 'robot', 'debug_vis': False, 'clip': None, 'joint_names': ['left_wheel_joint', 'right_wheel_joint'], 'scale': 40.0, 'offset': 0.0, 'preserve_order': True, 'use_default_offset': False}, 'resolved_joint_names': ['left_wheel_joint', 'right_wheel_joint'], 'scale': 40.0, 'offset': 0.0}], 'description': 'Native ordered action-manager terms; null bounds mean unbounded, not [-1,1].'}\n\nACTION CONTRACT — T15\nUse exactly 8 finite scalars in action[0] through action[7], in the order below. All channels act simultaneously.\nOne control step = 0.02 s. Holding steps=10 last...<4109 chars>",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "note": {
+      "type": "string"
+     },
+     "action": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 8,
+      "maxItems": 8
+     },
+     "steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "note",
+     "action",
+     "steps"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "DeferredToolPlaceholder",
+   "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "defer_loading": true
+  },
+  {
+   "name": "mcp__robotworld__observe",
+   "description": "Read current native policy observation without advancing physics.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "note"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ],
+ "metadata": {
+  "user_id": "{\"device_id\":\"83353f3ab3c77b813e76ad8156221e7eae6211dff1120c6d6dc2757a5357632c\",\"account_uuid\":\"\",\"session_id\":\"20a2d82c-8b07-423e-812f-88d1e766de53\"}"
+ },
+ "max_tokens": 128000,
+ "thinking": {
+  "type": "adaptive",
+  "display": "omitted"
+ },
+ "context_management": {
+  "edits": [
+   {
+    "type": "clear_thinking_20251015",
+    "keep": "all"
+   }
+  ]
+ },
+ "output_config": {
+  "effort": "high"
+ },
+ "stream": true
+}

@@ -15,6 +15,7 @@ Results as of 2026-11-25:
 | `gemini-4-argon__antigravity` | 84 | 18 | 66 | 0 | 0 | 21.4% (18/84) |
 | `gpt-6.2-sol__codex` | 84 | 18 | 66 | 0 | 0 | 21.4% (18/84) |
 | `kimi-k3.1-pro__claude-code` | 84 | 2 | 82 | 0 | 0 | 2.4% (2/84) |
+| `hy4__claude-code` | 84 | 1 | 83 | 0 | 0 | 1.2% (1/84) |
 | `opus-5.5__claude-code` | 15 | 1 | 14 | 0 | 0 | 6.7% (1/15) |
 
 `opus-5.5__claude-code` covers only the 15 RoboDojo tasks (1M-token context window).
