@@ -6,13 +6,15 @@ platform failures were re-run; only the attempt that decided each slot's outcome
 
 Results as of 2026-11-25:
 
-| group | tasks | success | fail | pass@1 |
-|---|---|---|---|---|
-| `gpt-6.2-astra__codex` | 84 | 26 | 58 | 31.0% (26/84) |
-| `gemini-4-neon__antigravity` | 84 | 23 | 61 | 27.4% (23/84) |
-| `gemini-4-carbon__antigravity` | 84 | 21 | 63 | 25.0% (21/84) |
-| `gemini-4-argon__antigravity` | 84 | 18 | 66 | 21.4% (18/84) |
-| `opus-5.5__claude-code` | 15 | 1 | 14 | 6.7% (1/15) |
+| group | tasks | success | fail | refused | unscored | pass@1 |
+|---|---|---|---|---|---|---|
+| `gpt-6.2-astra__codex` | 84 | 26 | 58 | 0 | 0 | 31.0% (26/84) |
+| `fable-5.2-1m__claude-code` | 84 | 24 | 58 | 1 | 1 | 28.6% (24/84) |
+| `gemini-4-neon__antigravity` | 84 | 23 | 61 | 0 | 0 | 27.4% (23/84) |
+| `gemini-4-carbon__antigravity` | 84 | 21 | 63 | 0 | 0 | 25.0% (21/84) |
+| `gemini-4-argon__antigravity` | 84 | 18 | 66 | 0 | 0 | 21.4% (18/84) |
+| `gpt-6.2-sol__codex` | 84 | 18 | 66 | 0 | 0 | 21.4% (18/84) |
+| `opus-5.5__claude-code` | 15 | 1 | 14 | 0 | 0 | 6.7% (1/15) |
 
 `opus-5.5__claude-code` covers only the 15 RoboDojo tasks (1M-token context window).
 
