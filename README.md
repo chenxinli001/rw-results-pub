@@ -14,6 +14,7 @@ Results as of 2026-11-25:
 | `gemini-4-carbon__antigravity` | 84 | 21 | 63 | 0 | 0 | 25.0% (21/84) |
 | `gemini-4-argon__antigravity` | 84 | 18 | 66 | 0 | 0 | 21.4% (18/84) |
 | `gpt-6.2-sol__codex` | 84 | 18 | 66 | 0 | 0 | 21.4% (18/84) |
+| `deepseek-v4.1-flash-1017__claude-code` | 84 | 3 | 81 | 0 | 0 | 3.6% (3/84) |
 | `kimi-k3.1-pro__claude-code` | 84 | 2 | 82 | 0 | 0 | 2.4% (2/84) |
 | `hy4__claude-code` | 84 | 1 | 83 | 0 | 0 | 1.2% (1/84) |
 | `opus-5.5__claude-code` | 15 | 1 | 14 | 0 | 0 | 6.7% (1/15) |
@@ -41,10 +42,14 @@ runs/<group>/<task>/
 ## Notes
 
 - Camera images sent to the model are replaced by `<image sha256=… bytes=…>` (digest and size of the original).
-  Other long base64 data becomes `<base64 sha256=… chars=…>` and encrypted reasoning becomes
-  `<encrypted sha256=… chars=…>`. Everything else is kept as recorded.
+  Other long base64 data becomes `<base64 sha256=… chars=…>`, encrypted reasoning becomes
+  `<encrypted sha256=… chars=…>` and reasoning signatures become `<signature sha256=… chars=…>`.
 - Local paths, host names, request IDs and sandbox names are replaced by placeholders such as `<repo>/`,
-  `<harbor>/`, `AgentBox`, `<redacted>` and `<pod>`.
+  `<harbor>/`, `AgentBox`, `<redacted>` and `<pod>`. A few infrastructure error messages are reworded, and one
+  process listing printed by an agent is replaced by `<process list removed>`. Everything else is kept as recorded.
 - BEHAVIOR-1K: no group finished any of its 10 tasks within 3 hours. The official scorer writes results only
   when an episode ends, so these slots count as failures.
-- Episode videos are not included yet.
+- Episode videos (camera recordings of the deciding attempt) are too large for Git and are attached to the
+  [Releases](../../releases) of this repository: one release per group (tag `videos-<group>`), files named
+  `<task>__<file>.mp4`. [`videos.csv`](videos.csv) lists every video with its task, its place under `runs/`,
+  download URL, size and SHA-256. Slots whose episode left no playable video have `has_video` = `no`.
