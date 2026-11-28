@@ -1,0 +1,192 @@
+{
+ "contents": [
+  {
+   "parts": [
+    {
+     "text": "<USER_REQUEST>\nCURRENT observation 0; env step 0\nCURRENT observation=0\n{\"control_step\": 0, \"control_dt\": 0.02, \"player\": 1, \"native_policy_observation\": [1.4814839363098145, -0.03992003947496414, 1.9417449235916138, 0.999778687953949, 0.00873775128275156, -0.019134117290377617, 0.0001671507052378729, -0.0, -0.0, 0.0, -0.0, -0.0, 0.0, 0.999267578125, -1.5087425708770752e-07, 0.038262687623500824, -0.038256846368312836, -0.017478032037615776, 0.9991149306297302, 0.5656299591064453, 0.5656299591064453, 0.5656299591064453, 0.5656299591064453, -0.018516063690185547, -0.03992003947496414, -0.05825507640838623, -3.0724034309387207, 0.04091208428144455, 0.1466456651687622, 3.0724034309387207, -0.04091208428144455, -1.6466456651687622, -0.0, -0.0, 0.0, 0.0, 1.0], \"episode_steps_remaining\": 1000}\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-11-23T13:39:44Z.\n</ADDITIONAL_METADATA>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini 4 Argon (High). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.\n</USER_SETTINGS_CHANGE>"
+    }
+   ],
+   "role": "user"
+  }
+ ],
+ "generationConfig": {
+  "maxOutputTokens": 65536,
+  "thinkingConfig": {
+   "includeThoughts": true,
+   "thinkingLevel": "HIGH"
+  }
+ },
+ "systemInstruction": {
+  "parts": [
+   {
+    "text": "<RobotWorld>\nYou are the robot's policy, running through the locally source-built Codex app-server.\nUse only dynamic robot tools to control the local simulator. No reset, teleportation, scene/physics edits, private evaluator queries or file/network bypass. Shell is for calculations in /workspace. Only allowlisted observations are in /observations. No pretrained task controller is supplied unless the project explicitly declares one.\napply_action executes the whole native action vector simultaneously, with its original scaling, actuators and controller. A completed tool call is not task success. observe costs no physics steps. The step budget counts native env.step calls, not tokens, physics substeps or tool calls. Physics pauses during LLM reasoning, shell computation and between callbacks: this is NOT a measurement of real-time inference latency.\nOnly the original actor policy group is supplied. It may include simulator-derived state, commands or a task's native predictor; consult this task's explicit observation contract. Never claim pure visual control if state is included. Critic/privileged evaluator observations are excluded. Third-person review video is never a policy input. Native sensor images, if any, are labelled separately.\nAt tool boundaries you receive current plus at most four historical observations sampled every two tool observations. Each includes its actual control_step; history does NOT mean every second physical step. Callback feedback is current at every control step. Review videos record every control step independently of prompt history.\nContinue attempting until native termination or the allowed budget. A final text answer does not stop an active episode. Preserve the original task objective; do not optimize an invented success rule or call survival success where upstream reports only rewards/metrics.\nVisual memory: each observation packet contains the current observation and up to four historical observations sampled every two observation rou...<11625 chars>"
+   }
+  ],
+  "role": "user"
+ },
+ "tools": [
+  {
+   "functionDeclarations": [
+    {
+     "description": "Execute a command in the workspace. Operating System: linux. Shell: bash. Each command runs in a new session (working directory changes and environment variables do not persist across calls). Commands that do not finish within the specified wait time continue running in the background as tasks; the system will notify you when they finish, so do not poll their status or set timers to check on them.",
+     "name": "run_command",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "CommandLine": {
+        "description": "The exact command line string to execute.",
+        "type": "string"
+       },
+       "IsDaemon": {
+        "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate.",
+        "type": "boolean"
+       },
+       "WaitMsBeforeAsync": {
+        "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background.",
+        "type": "integer"
+       },
+       "toolSummary": {
+        "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "CommandLine",
+       "toolSummary",
+       "WaitMsBeforeAsync"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "This is a tool from the robotworld MCP server.\nRead current native policy observation without advancing physics.",
+     "name": "mcp_robotworld_observe",
+     "parametersJsonSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "note": {
+        "type": "string"
+       },
+       "toolSummary": {
+        "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "note",
+       "toolSummary"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "This is a tool from the robotworld MCP server.\nExecute the simultaneous native action vector for the requested control steps. Follow the zero-based ACTION CONTRACT in system instructions for each channel, physical gain, zero value and sign; these are not generic strength percentages. {'dim': 4, 'names': ['rotor_0', 'rotor_1', 'rotor_2', 'rotor_3'], 'lower': [-1.0, -1.0, -1.0, -1.0], 'upper': [1.0, 1.0, 1.0, 1.0], 'description': 'Original player1 Iris raw rotor commands; independent scripted player0 opponent.'}\n\nACTION CONTRACT — T05\nUse exactly 4 finite scalars in action[0] through action[3], in the order below. All channels act simultaneously.\nOne control step = 0.02 s. Holding steps=10 lasts 0.2 simulated seconds; steps=50 lasts 1 s, unless terminated earlier.\napply_action repeats the SAME command for its steps; it does not multiply its amplitude or interpolate a trajectory. A repeated position target stays absolute relative to its stated reference; an increment interface explicitly accumulates.\nMagnitude examples below are unit conversions, NOT recommended motions, safe ranges or measured gains. Input 1 is not universally maximum strength. Input limits, processed-target clipping and physical actuator limits are different.\nPositive joint commands increase that named joint coordinate along its authored axis. Left/right mirrored joints can have different geometric effects; do not assume positive means forward/up for every joint.\nCommanded targets are not guaranteed achieved positions/velocities or direct torque/force commands. Native servos, inertia, contacts, saturation and configured delays remain active. Use fresh allowed observations to assess the actual response.\ncoding_control is disabled in this run; only observe and apply_action are available.\n| Index | Control | Input limits |\n|---|---|---|\n| 0 | rotor_0 | [-1, 1] |\n| 1 | rotor_1 | [-1, 1] |\n| 2 | rotor_2 | [-1, 1] |\n| 3 | rotor_3 | [-1, 1] |\nu=-1 requests zero steady-state rotor thrust; u=0 requests 50% of...<2614 chars>",
+     "name": "mcp_robotworld_apply_action",
+     "parametersJsonSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "action": {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 4,
+        "minItems": 4,
+        "type": "array"
+       },
+       "note": {
+        "type": "string"
+       },
+       "steps": {
+        "maximum": 50,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "toolSummary": {
+        "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "note",
+       "action",
+       "steps",
+       "toolSummary"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "Lists the available resources from an MCP server.",
+     "name": "list_resources",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "ServerName": {
+        "description": "Name of the server to list available resources from.",
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "ServerName"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "Retrieves a specified resource's contents.",
+     "name": "read_resource",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "ServerName": {
+        "description": "Name of the server to read the resource from.",
+        "type": "string"
+       },
+       "Uri": {
+        "description": "Unique identifier for the resource.",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     }
+    },
+    {
+     "description": "Manage the background tasks of this conversation: 'list' the running tasks, check a task's 'status' and recent log output, 'send_input' to a running task, or 'kill' one. Refer to tasks by the TaskId that 'list' reports; keep task references human-readable when talking to the user.",
+     "name": "manage_task",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "Action": {
+        "description": "'list' reports the running tasks; the other actions operate on the task named in TaskId.",
+        "enum": [
+         "list",
+         "kill",
+         "status",
+         "send_input"
+        ],
+        "type": "string"
+       },
+       "Input": {
+        "description": "Input to deliver to the task. Required for 'send_input'.",
+        "type": "string"
+       },
+       "TaskId": {
+        "description": "Task to manage, as reported by 'list'. Required for 'kill', 'status' and 'send_input'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "Action"
+      ],
+      "type": "object"
+     }
+    }
+   ]
+  }
+ ]
+}

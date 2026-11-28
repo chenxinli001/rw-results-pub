@@ -1,0 +1,217 @@
+{
+ "model": "google/gemini-4-argon",
+ "messages": [
+  {
+   "role": "system",
+   "content": "<RobotWorld>\nYou drive a real-collision simulated MuSHR in a RobotWorld custom driving course. Observation profile robotworld-onboard-v2: front camera, ideal wheel/steering encoders and body IMU gyro/tilt. These simulate sensors a real car can carry; no added sensor noise yet. No global position/yaw, true translational velocity/slip, full map, obstacle coordinates, checkpoint progress, next waypoint, gate pose, gate clearance Boolean, friction map or future perturbations are given. Infer road shape, hazards and stopping locations from the onboard image. Review-camera video and independent evaluator records are NOT policy inputs. Do not try to recover private state through shell/files/network.\nNative action=[normalized_speed,normalized_steering] in[-1,1]. Positive speed scales to3m/s wheel targets; negative speed clamps0 (NO reverse). Steering scale0.488 then upstream tan mapping; wheelbase0.325m, axle width0.2m, wheel radius0.05m. Speed0 does not brake instantaneously. No route planner or stabilizer is provided. Wheel speed is not ground speed when slipping. Body IMU axes:X forward,Y left,Z up; radians/rad per second. Front RGB640x360 camera is mounted at body[0.22,0,0.24]m, about9deg downward pitch, horizontalFOV82deg. Low-resolution callback pixels are the same sensor, not an overhead image or oracle. Frame control_step identifies capture time.\nPhysics200Hz, control50Hz,2000control steps/40s budget. LLM thinking pauses physics. observe uses0steps; drive holds1..50steps; coding_control max_steps1..250 per call and shares the same2000-step budget. Program memory lasts only one call; explicitly carry returned final_memory if needed. Code runs in an isolated restricted interpreter. Shell/code mode may calculate from permitted observations in /workspace, not control or inspect the simulator. Use short control segments if visual feedback is uncertain.\nFollow the visible road and blue pavement markers in the initial forward direction. Stay on the road with the whole vehi...<7027 chars>"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "<USER_REQUEST>\nCURRENT observation 0; env step 0\nCURRENT observation=0\n{\"observation_profile\": \"robotworld-onboard-v2\", \"control_step\": 0, \"dt\": 0.02, \"sensors\": {\"wheel_encoders_rad_s\": {\"back_left_wheel_throttle\": 0.0, \"back_right_wheel_throttle\": 0.0, \"front_left_wheel_throttle\": 0.0, \"front_right_wheel_throttle\": 0.0}, \"steering_encoders_rad\": {\"front_left_wheel_steer\": 0.0, \"front_right_wheel_steer\": 0.0}, \"imu\": {\"angular_velocity_body_rad_s\": [0.0, 0.0, 0.0], \"roll_rad\": 0.0, \"pitch_rad\": 0.0}, \"sensor_model\": \"ideal simulated encoders and IMU attitude/gyro; no added sensor noise\"}, \"last_requested_action\": [0.0, 0.0], \"episode_terminated\": false, \"camera\": {\"name\": \"front_onboard\", \"width\": 640, \"height\": 360, \"control_step\": 0, \"ready\": true}, \"episode_steps_remaining\": 2000}\nFRONT onboard"
+    },
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "<image sha256=7b5836546a3a59f975421f6b485bc807d673b6162ce664be8cf896731e8c5c89 bytes=1483>...<117342 chars>"
+     }
+    },
+    {
+     "type": "text",
+     "text": "</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-11-23T14:27:20Z.\n</ADDITIONAL_METADATA>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini 4 Argon (High). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.\n</USER_SETTINGS_CHANGE>"
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "run_command",
+    "description": "Execute a command in the workspace. Operating System: linux. Shell: bash. Each command runs in a new session (working directory changes and environment variables do not persist across calls). Commands that do not finish within the specified wait time continue running in the background as tasks; the system will notify you when they finish, so do not poll their status or set timers to check on them.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "CommandLine": {
+       "description": "The exact command line string to execute.",
+       "type": "string"
+      },
+      "IsDaemon": {
+       "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate.",
+       "type": "boolean"
+      },
+      "WaitMsBeforeAsync": {
+       "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background.",
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "CommandLine",
+      "toolSummary",
+      "WaitMsBeforeAsync"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_observe",
+    "description": "This is a tool from the robotworld MCP server.\nRead front onboard RGB plus wheel/steering encoders and IMU, without advancing physics. No map, world pose, waypoint, progress or gate-clearance oracle.",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_drive",
+    "description": "This is a tool from the robotworld MCP server.\nApply the native normalized [speed,steering] action for 1..50 control steps. Positive speed scales to 3m/s, negative speed is clamped to zero (no reverse). Steering scales by0.488 before upstream tan steering mapping. This commands wheel speed, not guaranteed car displacement or braking.\n\nACTION CONTRACT — WheeledLab\naction[0]=normalized speed; action[1]=normalized central steering; both finite in[-1,1].\nSpeed target=3*u m/s: u=0/0.1/0.5/1 requests0/0.3/1.5/3m/s. Any negative u is clamped to zero target speed; this task cannot reverse.\nSteering parameter=0.488*u radians: u=0/0.1/-0.1/1 gives0/0.0488/-0.0488/0.488rad before the original RC-car tan conversion: both front steering-joint targets=tan(0.488*u) rad, e.g. u=0.1 gives about0.048839rad and u=1 about0.53082rad. Zero requests straight steering. In the published upright MuSHR/F1Tenth mounting, positive steering rotates about vehicle +Z (left turn when driving forward); negative steers right. Reversing reverses the nominal yaw response for the same steering input; tire slip can change the achieved yaw. Vehicle +X is forward, +Y left, +Z up, not camera image axes.\nExample action=[0.1,0] requests0.3m/s wheel-ground speed and straight steering; at dt=0.02 and steps=10 the ideal no-slip travel is6cm, not a guaranteed displacement. With wheel radius0.05m, the rear-wheel target is6rad/s in MuSHR; F1Tenth distributes wheel speeds through its native geometry. Both entries are targets, not acceleration/torque percentages or guaranteed motion. A zero speed target does not teleport velocity to zero. Tire slip and native drives remain active.\nOne control step=0.02s; steps=10 holds ONE command for0.2s, not ten increasing commands. coding_control, if enabled, may update both entries every tick.\nThese numerical examples explain units and gain, not safe speeds or a supplied driving controller.\n",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "action": {
+       "items": {
+        "maximum": 1,
+        "minimum": -1,
+        "type": "number"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      },
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 50,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "action",
+      "steps",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "list_resources",
+    "description": "Lists the available resources from an MCP server.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to list available resources from.",
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "ServerName"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "read_resource",
+    "description": "Retrieves a specified resource's contents.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to read the resource from.",
+       "type": "string"
+      },
+      "Uri": {
+       "description": "Unique identifier for the resource.",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "manage_task",
+    "description": "Manage the background tasks of this conversation: 'list' the running tasks, check a task's 'status' and recent log output, 'send_input' to a running task, or 'kill' one. Refer to tasks by the TaskId that 'list' reports; keep task references human-readable when talking to the user.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "Action": {
+       "description": "'list' reports the running tasks; the other actions operate on the task named in TaskId.",
+       "enum": [
+        "list",
+        "kill",
+        "status",
+        "send_input"
+       ],
+       "type": "string"
+      },
+      "Input": {
+       "description": "Input to deliver to the task. Required for 'send_input'.",
+       "type": "string"
+      },
+      "TaskId": {
+       "description": "Task to manage, as reported by 'list'. Required for 'kill', 'status' and 'send_input'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Action"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ ],
+ "max_tokens": 65536,
+ "reasoning": {
+  "effort": "high"
+ },
+ "stream": true,
+ "stream_options": {
+  "include_usage": true
+ }
+}

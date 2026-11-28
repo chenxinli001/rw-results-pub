@@ -1,0 +1,205 @@
+{
+ "model": "google/gemini-4-carbon",
+ "messages": [
+  {
+   "role": "system",
+   "content": "<RobotWorld>\nYou are the robot's policy, running through the locally source-built Codex app-server.\nUse only dynamic robot tools to control the local simulator. No reset, teleportation, scene/physics edits, private evaluator queries or file/network bypass. Shell is for calculations in /workspace. Only allowlisted observations are in /observations. No pretrained task controller is supplied unless the project explicitly declares one.\napply_action executes the whole native action vector simultaneously, with its original scaling, actuators and controller. A completed tool call is not task success. observe costs no physics steps. The step budget counts native env.step calls, not tokens, physics substeps or tool calls. Physics pauses during LLM reasoning, shell computation and between callbacks: this is NOT a measurement of real-time inference latency.\nOnly the original actor policy group is supplied. It may include simulator-derived state, commands or a task's native predictor; consult this task's explicit observation contract. Never claim pure visual control if state is included. Critic/privileged evaluator observations are excluded. Third-person review video is never a policy input. Native sensor images, if any, are labelled separately.\nAt tool boundaries you receive current plus at most four historical observations sampled every two tool observations. Each includes its actual control_step; history does NOT mean every second physical step. Callback feedback is current at every control step. Review videos record every control step independently of prompt history.\nContinue attempting until native termination or the allowed budget. A final text answer does not stop an active episode. Preserve the original task objective; do not optimize an invented success rule or call survival success where upstream reports only rewards/metrics.\nVisual memory: each observation packet contains the current observation and up to four historical observations sampled every two observation rou...<15428 chars>"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "<USER_REQUEST>\nCURRENT observation 0; env step 0\nCURRENT observation=0\n{\"control_step\": 0, \"dt\": 0.02, \"native_actor_history\": [-0.1088833212852478, -0.14456290006637573, -0.15001952648162842, 0.0016124073881655931, -0.03968386352062225, -0.9701308608055115, -0.00018299883231520653, 0.5441166162490845, 0.0006637680344283581, -0.06368096172809601, -0.47789815068244934, 0.22046054899692535, -0.08390293270349503, 0.181154265999794, -0.009409342892467976, 0.05272196978330612, 0.0031284450087696314, -0.007973936386406422, -0.1469677835702896, 0.005951642524451017, 0.007521510124206543, -0.04267629235982895, 0.0035699449945241213, -0.0016846460057422519, 0.04628884047269821, 0.015338687226176262, 0.0013141941744834185, -0.9885334968566895, 0.5118522047996521, -0.9935520887374878, 0.9788888096809387, -0.9190125465393066, 0.8164227604866028, 0.47244054079055786, -0.8731967210769653, -0.5206770300865173, 0.3993557095527649, -0.5202187299728394, -1.2014365196228027, 0.0022240877151489258, 0.8512605428695679, 0.9525784850120544, 0.4703523516654968, 1.415437936782837, -0.08280336856842041, -0.2859387695789337, -0.8985556364059448, 1.1369946002960205, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0023756844457238913, -0.004738225601613522, -0.0023626885376870632, 1.5038435459136963, 0.6024365425109863, -0.0015087195206433535, 0.0, 0.0, 0.0, 1.9074902534484863, 0.2916724681854248, 0.00023056566715240479, -0.1088833212852478, -0.14456290006637573, -0.15001952648162842, 0.0016124073881655931, -0.03968386352062225, -0.9701308608055115, -0.00018299883231520653, 0.5441166162490845, 0.0006637680344283581, -0.06368096172809601, -0.47789815068244934, 0.22046054899692535, -0.08390293270349503, 0.181154265999794, -0.009409342892467976, 0.05272196978330612, 0.0031284450087696314, -0.007973936386406422, -0.1469677835702896, 0.005951642524451017, 0.007521510124206543, -0.04267629235982895, 0.0035699449945241213, -0.00168464600574225...<7324 chars>"
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "run_command",
+    "description": "Execute a command in the workspace. Operating System: linux. Shell: bash. Each command runs in a new session (working directory changes and environment variables do not persist across calls). Commands that do not finish within the specified wait time continue running in the background as tasks; the system will notify you when they finish, so do not poll their status or set timers to check on them.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "CommandLine": {
+       "description": "The exact command line string to execute.",
+       "type": "string"
+      },
+      "IsDaemon": {
+       "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate.",
+       "type": "boolean"
+      },
+      "WaitMsBeforeAsync": {
+       "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background.",
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "CommandLine",
+      "toolSummary",
+      "WaitMsBeforeAsync"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_observe",
+    "description": "This is a tool from the robotworld MCP server.\nRead current native policy observation without advancing physics.",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_apply_action",
+    "description": "This is a tool from the robotworld MCP server.\nExecute the simultaneous native action vector for the requested control steps. Follow the zero-based ACTION CONTRACT in system instructions for each channel, physical gain, zero value and sign; these are not generic strength percentages. {'dim': 21, 'names': ['Left_Shoulder_Pitch', 'Left_Shoulder_Roll', 'Left_Elbow_Pitch', 'Left_Elbow_Yaw', 'Right_Shoulder_Pitch', 'Right_Shoulder_Roll', 'Right_Elbow_Pitch', 'Right_Elbow_Yaw', 'Waist', 'Left_Hip_Pitch', 'Left_Hip_Roll', 'Left_Hip_Yaw', 'Left_Knee_Pitch', 'Left_Ankle_Pitch', 'Left_Ankle_Roll', 'Right_Hip_Pitch', 'Right_Hip_Roll', 'Right_Hip_Yaw', 'Right_Knee_Pitch', 'Right_Ankle_Pitch', 'Right_Ankle_Roll'], 'lower': [-100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0], 'upper': [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0], 'scale': 0.25, 'default_joint_position': [0.20000000298023224, -1.350000023841858, 0.0, -0.5, 0.0, -0.10000000149011612, 0.20000000298023224, 0.5, 0.0, -0.20000000298023224, 0.0, 0.0, 0.41999998688697815, -0.23000000417232513, 0.0, -0.20000000298023224, 0.0, 0.0, 0.41999998688697815, -0.23000000417232513, 0.0], 'description': 'Original simultaneous joint-position offsets, no learned controller.'}\n\nACTION CONTRACT — T02\nUse exactly 21 finite scalars in action[0] through action[20], in the order below. All channels act simultaneously.\nOne control step = 0.02 s. Holding steps=10 lasts 0.2 simulated seconds; steps=50 lasts 1 s, unless terminated earlier.\napply_action repeats the SAME command for its steps; it does not multiply its amplitude or interpolate a trajectory. A repeated position target stays absolute relative to its stated reference; an increment interface explicitly accumulates.\nMagnitude examples below are unit conversions, NOT re...<6041 chars>",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "action": {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 21,
+       "minItems": 21,
+       "type": "array"
+      },
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 50,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "action",
+      "steps",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "list_resources",
+    "description": "Lists the available resources from an MCP server.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to list available resources from.",
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "ServerName"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "read_resource",
+    "description": "Retrieves a specified resource's contents.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to read the resource from.",
+       "type": "string"
+      },
+      "Uri": {
+       "description": "Unique identifier for the resource.",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "manage_task",
+    "description": "Manage the background tasks of this conversation: 'list' the running tasks, check a task's 'status' and recent log output, 'send_input' to a running task, or 'kill' one. Refer to tasks by the TaskId that 'list' reports; keep task references human-readable when talking to the user.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "Action": {
+       "description": "'list' reports the running tasks; the other actions operate on the task named in TaskId.",
+       "enum": [
+        "list",
+        "kill",
+        "status",
+        "send_input"
+       ],
+       "type": "string"
+      },
+      "Input": {
+       "description": "Input to deliver to the task. Required for 'send_input'.",
+       "type": "string"
+      },
+      "TaskId": {
+       "description": "Task to manage, as reported by 'list'. Required for 'kill', 'status' and 'send_input'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Action"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ ],
+ "max_tokens": 65536,
+ "reasoning": {
+  "effort": "high"
+ },
+ "stream": true,
+ "stream_options": {
+  "include_usage": true
+ }
+}

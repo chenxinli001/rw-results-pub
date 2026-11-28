@@ -1,0 +1,441 @@
+{
+ "model": "google/gemini-4-argon",
+ "messages": [
+  {
+   "role": "system",
+   "content": "<RobotWorld>\nYou control the standard RoboCasa365 PandaOmron robot using benchmark-specific robot tools. Complete the exact task instruction from the environment. Use only supplied RGB and proprioception. There is no depth sensor enabled in this standard evaluation. EEF pose observations are relative to the robot base; quaternions are XYZW. Actions are the native normalized 12D controller inputs, NOT the absolute IK targets of other benchmarks. move_eef supplies base-frame OSC increments: normalized translation scales to up to 0.05m and rotation to 0.5rad per step. Repeating a delta repeats motion; use small magnitudes and short segments near objects. Base and torso commands are normalized, not metres or m/s. Gripper close=1/open=0 persists. Unspecified motion inputs are zero. control_mode=0 uses achieved arm pose; 1 follows desired pose when base moves. Inspect collisions, grasp retention after lifting, and placement after opening. Navigate from camera observations and remember routes; do not assume unseen space is clear. Current plus up to four historical observations sampled every two feedback rounds are labeled by control step. The simulator waits while you reason or execute code. Persist after failures by changing approach, pose, grasp or subgoal; do not give up. Task success is decided only by the evaluator. Use workspace notes and calculations when helpful. No hidden scene state, external task solutions, simulator access, resets or score queries are allowed.\nACTION SEMANTICS AND EXAMPLES\nExamples below explain the interface, not a demonstrated solution or collision-free motion.\nA control target is not a measured result: actuator limits, contact, gravity and tracking error remain active. Check fresh allowed observations after changing a command. Camera image-left is not necessarily robot/world +Y. Positive rotation follows the right-hand rule about the stated axis; joint signs follow the authored joint axes, including mirrored joints. Do not transfer units, qu...<7722 chars>"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "<USER_REQUEST>\nTask: Navigate to the stove.\nControl step: 0\nMeasured state: {\"state.end_effector_position_relative\": [0.24304771423339844, -0.009877679869532585, 0.5919347405433655], \"state.end_effector_rotation_relative\": [-0.990654468536377, -0.026985734701156616, -0.13343273103237152, 0.008434746414422989], \"state.gripper_qpos\": [0.020549580454826355, -0.020516978576779366], \"state.base_position\": [0.7675127983093262, -1.6151862144470215, 0.7000000476837158], \"state.base_rotation\": [0.0, 0.0, 1.0, 7.729457138339058e-05]}\nCURRENT observation 0; env step 0\nvideo.robot0_agentview_left"
+    },
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "<image sha256=26010744e043c5382f4cb3389df534470cd9d5d04fed22be427ce8d9fcece0e5 bytes=1482>...<20831 chars>"
+     }
+    },
+    {
+     "type": "text",
+     "text": "video.robot0_agentview_right"
+    },
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "<image sha256=96bcae0ae232b28aaca5c71849537bae1d8476a52d2c7f1d008632f3b0a39c88 bytes=1482>...<16859 chars>"
+     }
+    },
+    {
+     "type": "text",
+     "text": "video.robot0_eye_in_hand"
+    },
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "<image sha256=3518e4516790271c9762ecbd48f33c87dc934edbc61b54973edc62860e740f4b bytes=1482>...<10487 chars>"
+     }
+    },
+    {
+     "type": "text",
+     "text": "</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-11-23T14:32:53Z.\n</ADDITIONAL_METADATA>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini 4 Argon (High). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.\n</USER_SETTINGS_CHANGE>"
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "run_command",
+    "description": "Execute a command in the workspace. Operating System: linux. Shell: bash. Each command runs in a new session (working directory changes and environment variables do not persist across calls). Commands that do not finish within the specified wait time continue running in the background as tasks; the system will notify you when they finish, so do not poll their status or set timers to check on them.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "CommandLine": {
+       "description": "The exact command line string to execute.",
+       "type": "string"
+      },
+      "IsDaemon": {
+       "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate.",
+       "type": "boolean"
+      },
+      "WaitMsBeforeAsync": {
+       "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background.",
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "CommandLine",
+      "toolSummary",
+      "WaitMsBeforeAsync"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_move_eef",
+    "description": "This is a tool from the robotworld MCP server.\nMove the Panda hand with normalized base-frame OSC pose increments [dx,dy,dz,rx,ry,rz]. Values [-1,1] map to up to 0.05m translation and 0.5rad rotation per control step. These are NOT absolute poses. Repeating steps repeats the increment, not a fixed target. Omitted base/torso motion is zero.\n\nACTION SEMANTICS AND EXAMPLES\nExamples below explain the interface, not a demonstrated solution or collision-free motion.\nA control target is not a measured result: actuator limits, contact, gravity and tracking error remain active. Check fresh allowed observations after changing a command. Camera image-left is not necessarily robot/world +Y. Positive rotation follows the right-hand rule about the stated axis; joint signs follow the authored joint axes, including mirrored joints. Do not transfer units, quaternion ordering or zero/hold conventions between benchmarks.\nSeparate tool calls execute sequentially; use a combined action to request simultaneous channels. Simulator time advances only through the action interface, not while reasoning or computing offline. Feedback code, when enabled, must return the same permitted action type; it cannot directly manipulate the simulator. A successful tool call means execution, not task success.\nRoboCasa / pinned PandaOmron OSC + mobile base:\n- Tool fields map to the native 12D input: [eef_dx,dy,dz,rx,ry,rz,gripper_close,base_x,base_y,base_yaw,torso,control_mode]. Motion fields are normalized inputs in [-1,1], NOT absolute poses. EEF observations use base-relative metres and quaternion XYZW; action rotations are ROTATION VECTORS, not quaternions or Euler angles.\n- EEF delta translation=0.05*u metres and rotation-vector=0.5*u radians in the ROBOT BASE frame. Delta rotation left-multiplies the chosen base-relative orientation: R_next=Exp([0.5*u_rot]x)*R_reference. Example eef_delta=[0,0,0.1,0,0,0] requests a +5mm base-Z goal offset on EACH step. eef_delta=[0,0,0,0,0,0.1] requests +0.05rad (~2....<4020 chars>",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 30,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "targets": {
+       "additionalProperties": false,
+       "properties": {
+        "eef_delta": {
+         "items": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+         },
+         "maxItems": 6,
+         "minItems": 6,
+         "type": "array"
+        }
+       },
+       "required": [
+        "eef_delta"
+       ],
+       "type": "object"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "steps",
+      "targets",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_move_base",
+    "description": "This is a tool from the robotworld MCP server.\nMove the mobile base using 3 normalized controller inputs [-1,1]; these are NOT physical m/s. Base x/y translation and yaw; enables base-following mode. Gripper target persists.\n\nACTION SEMANTICS AND EXAMPLES\nExamples below explain the interface, not a demonstrated solution or collision-free motion.\nA control target is not a measured result: actuator limits, contact, gravity and tracking error remain active. Check fresh allowed observations after changing a command. Camera image-left is not necessarily robot/world +Y. Positive rotation follows the right-hand rule about the stated axis; joint signs follow the authored joint axes, including mirrored joints. Do not transfer units, quaternion ordering or zero/hold conventions between benchmarks.\nSeparate tool calls execute sequentially; use a combined action to request simultaneous channels. Simulator time advances only through the action interface, not while reasoning or computing offline. Feedback code, when enabled, must return the same permitted action type; it cannot directly manipulate the simulator. A successful tool call means execution, not task success.\nRoboCasa / pinned PandaOmron OSC + mobile base:\n- Tool fields map to the native 12D input: [eef_dx,dy,dz,rx,ry,rz,gripper_close,base_x,base_y,base_yaw,torso,control_mode]. Motion fields are normalized inputs in [-1,1], NOT absolute poses. EEF observations use base-relative metres and quaternion XYZW; action rotations are ROTATION VECTORS, not quaternions or Euler angles.\n- EEF delta translation=0.05*u metres and rotation-vector=0.5*u radians in the ROBOT BASE frame. Delta rotation left-multiplies the chosen base-relative orientation: R_next=Exp([0.5*u_rot]x)*R_reference. Example eef_delta=[0,0,0.1,0,0,0] requests a +5mm base-Z goal offset on EACH step. eef_delta=[0,0,0,0,0,0.1] requests +0.05rad (~2.865deg) about base +Z per step. This is not world-up if the reference base is tilted.\n- control_mode=0 computes each ...<3903 chars>",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 30,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "targets": {
+       "additionalProperties": false,
+       "properties": {
+        "base_motion": {
+         "items": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+         },
+         "maxItems": 3,
+         "minItems": 3,
+         "type": "array"
+        }
+       },
+       "required": [
+        "base_motion"
+       ],
+       "type": "object"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "steps",
+      "targets",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_move_torso",
+    "description": "This is a tool from the robotworld MCP server.\nApply a normalized torso joint-position increment [-1,1], not an absolute height. Uses base-following mode; arm delta is zero.\n\nACTION SEMANTICS AND EXAMPLES\nExamples below explain the interface, not a demonstrated solution or collision-free motion.\nA control target is not a measured result: actuator limits, contact, gravity and tracking error remain active. Check fresh allowed observations after changing a command. Camera image-left is not necessarily robot/world +Y. Positive rotation follows the right-hand rule about the stated axis; joint signs follow the authored joint axes, including mirrored joints. Do not transfer units, quaternion ordering or zero/hold conventions between benchmarks.\nSeparate tool calls execute sequentially; use a combined action to request simultaneous channels. Simulator time advances only through the action interface, not while reasoning or computing offline. Feedback code, when enabled, must return the same permitted action type; it cannot directly manipulate the simulator. A successful tool call means execution, not task success.\nRoboCasa / pinned PandaOmron OSC + mobile base:\n- Tool fields map to the native 12D input: [eef_dx,dy,dz,rx,ry,rz,gripper_close,base_x,base_y,base_yaw,torso,control_mode]. Motion fields are normalized inputs in [-1,1], NOT absolute poses. EEF observations use base-relative metres and quaternion XYZW; action rotations are ROTATION VECTORS, not quaternions or Euler angles.\n- EEF delta translation=0.05*u metres and rotation-vector=0.5*u radians in the ROBOT BASE frame. Delta rotation left-multiplies the chosen base-relative orientation: R_next=Exp([0.5*u_rot]x)*R_reference. Example eef_delta=[0,0,0.1,0,0,0] requests a +5mm base-Z goal offset on EACH step. eef_delta=[0,0,0,0,0,0.1] requests +0.05rad (~2.865deg) about base +Z per step. This is not world-up if the reference base is tilted.\n- control_mode=0 computes each arm goal from the currently ACHIEVED pose; 1 adds t...<3852 chars>",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 30,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "targets": {
+       "additionalProperties": false,
+       "properties": {
+        "torso": {
+         "maximum": 1,
+         "minimum": -1,
+         "type": "number"
+        }
+       },
+       "required": [
+        "torso"
+       ],
+       "type": "object"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "steps",
+      "targets",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_set_gripper",
+    "description": "This is a tool from the robotworld MCP server.\nSet binary gripper state: close=1, open=0. Target persists; no arm/base/torso motion requested.\n\nACTION SEMANTICS AND EXAMPLES\nExamples below explain the interface, not a demonstrated solution or collision-free motion.\nA control target is not a measured result: actuator limits, contact, gravity and tracking error remain active. Check fresh allowed observations after changing a command. Camera image-left is not necessarily robot/world +Y. Positive rotation follows the right-hand rule about the stated axis; joint signs follow the authored joint axes, including mirrored joints. Do not transfer units, quaternion ordering or zero/hold conventions between benchmarks.\nSeparate tool calls execute sequentially; use a combined action to request simultaneous channels. Simulator time advances only through the action interface, not while reasoning or computing offline. Feedback code, when enabled, must return the same permitted action type; it cannot directly manipulate the simulator. A successful tool call means execution, not task success.\nRoboCasa / pinned PandaOmron OSC + mobile base:\n- Tool fields map to the native 12D input: [eef_dx,dy,dz,rx,ry,rz,gripper_close,base_x,base_y,base_yaw,torso,control_mode]. Motion fields are normalized inputs in [-1,1], NOT absolute poses. EEF observations use base-relative metres and quaternion XYZW; action rotations are ROTATION VECTORS, not quaternions or Euler angles.\n- EEF delta translation=0.05*u metres and rotation-vector=0.5*u radians in the ROBOT BASE frame. Delta rotation left-multiplies the chosen base-relative orientation: R_next=Exp([0.5*u_rot]x)*R_reference. Example eef_delta=[0,0,0.1,0,0,0] requests a +5mm base-Z goal offset on EACH step. eef_delta=[0,0,0,0,0,0.1] requests +0.05rad (~2.865deg) about base +Z per step. This is not world-up if the reference base is tilted.\n- control_mode=0 computes each arm goal from the currently ACHIEVED pose; 1 adds to the last DESIRED base-relativ...<3821 chars>",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 30,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "targets": {
+       "additionalProperties": false,
+       "properties": {
+        "gripper_close": {
+         "enum": [
+          0,
+          1
+         ],
+         "type": "integer"
+        }
+       },
+       "required": [
+        "gripper_close"
+       ],
+       "type": "object"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "steps",
+      "targets",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_move_robot",
+    "description": "This is a tool from the robotworld MCP server.\nCoordinate native RoboCasa365 hand, base, torso and gripper commands. EEF is normalized delta OSC, base and torso are normalized inputs. control_mode=0 updates arm goal from achieved pose; 1 from desired pose for base following.\n\nACTION SEMANTICS AND EXAMPLES\nExamples below explain the interface, not a demonstrated solution or collision-free motion.\nA control target is not a measured result: actuator limits, contact, gravity and tracking error remain active. Check fresh allowed observations after changing a command. Camera image-left is not necessarily robot/world +Y. Positive rotation follows the right-hand rule about the stated axis; joint signs follow the authored joint axes, including mirrored joints. Do not transfer units, quaternion ordering or zero/hold conventions between benchmarks.\nSeparate tool calls execute sequentially; use a combined action to request simultaneous channels. Simulator time advances only through the action interface, not while reasoning or computing offline. Feedback code, when enabled, must return the same permitted action type; it cannot directly manipulate the simulator. A successful tool call means execution, not task success.\nRoboCasa / pinned PandaOmron OSC + mobile base:\n- Tool fields map to the native 12D input: [eef_dx,dy,dz,rx,ry,rz,gripper_close,base_x,base_y,base_yaw,torso,control_mode]. Motion fields are normalized inputs in [-1,1], NOT absolute poses. EEF observations use base-relative metres and quaternion XYZW; action rotations are ROTATION VECTORS, not quaternions or Euler angles.\n- EEF delta translation=0.05*u metres and rotation-vector=0.5*u radians in the ROBOT BASE frame. Delta rotation left-multiplies the chosen base-relative orientation: R_next=Exp([0.5*u_rot]x)*R_reference. Example eef_delta=[0,0,0.1,0,0,0] requests a +5mm base-Z goal offset on EACH step. eef_delta=[0,0,0,0,0,0.1] requests +0.05rad (~2.865deg) about base +Z per step. This is not world-up if the refere...<3954 chars>",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 30,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "targets": {
+       "additionalProperties": false,
+       "properties": {
+        "base_motion": {
+         "items": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+         },
+         "maxItems": 3,
+         "minItems": 3,
+         "type": "array"
+        },
+        "control_mode": {
+         "enum": [
+          0,
+          1
+         ],
+         "type": "integer"
+        },
+        "eef_delta": {
+         "items": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+         },
+         "maxItems": 6,
+         "minItems": 6,
+         "type": "array"
+        },
+        "gripper_close": {
+         "enum": [
+          0,
+          1
+         ],
+         "type": "integer"
+        },
+        "torso": {
+         "maximum": 1,
+         "minimum": -1,
+         "type": "number"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "steps",
+      "targets",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "list_resources",
+    "description": "Lists the available resources from an MCP server.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to list available resources from.",
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "ServerName"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "read_resource",
+    "description": "Retrieves a specified resource's contents.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to read the resource from.",
+       "type": "string"
+      },
+      "Uri": {
+       "description": "Unique identifier for the resource.",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "manage_task",
+    "description": "Manage the background tasks of this conversation: 'list' the running tasks, check a task's 'status' and recent log output, 'send_input' to a running task, or 'kill' one. Refer to tasks by the TaskId that 'list' reports; keep task references human-readable when talking to the user.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "Action": {
+       "description": "'list' reports the running tasks; the other actions operate on the task named in TaskId.",
+       "enum": [
+        "list",
+        "kill",
+        "status",
+        "send_input"
+       ],
+       "type": "string"
+      },
+      "Input": {
+       "description": "Input to deliver to the task. Required for 'send_input'.",
+       "type": "string"
+      },
+      "TaskId": {
+       "description": "Task to manage, as reported by 'list'. Required for 'kill', 'status' and 'send_input'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Action"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ ],
+ "max_tokens": 65536,
+ "reasoning": {
+  "effort": "high"
+ },
+ "stream": true,
+ "stream_options": {
+  "include_usage": true
+ }
+}

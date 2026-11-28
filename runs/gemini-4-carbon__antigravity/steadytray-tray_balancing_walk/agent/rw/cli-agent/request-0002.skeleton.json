@@ -1,0 +1,192 @@
+{
+ "contents": [
+  {
+   "parts": [
+    {
+     "text": "<USER_REQUEST>\nCURRENT observation 0; env step 0\nCURRENT observation=0\n{\"control_step\": 0, \"dt\": 0.02, \"native_policy_terms\": {\"policy\": {\"values\": [-0.011506238952279091, 0.09084737300872803, 0.00690138665959239, 0.03461197391152382, 0.038038741797208786, 0.011990097351372242, -0.009799948893487453, -0.08235695213079453, -0.035559967160224915, 0.04200005158782005, -0.1170228123664856, -0.04961523041129112, -0.00823993980884552, -0.07327508926391602, -0.005374363157898188, -0.04591992869973183, -0.04427725821733475, -0.9590431451797485, -0.028160806745290756, -0.031848907470703125, -0.9554113149642944, -0.049306146800518036, 0.014909397810697556, -1.0102983713150024, -0.05432216823101044, -0.03180013597011566, -1.0353796482086182, -0.0004780478775501251, 0.009373139590024948, -0.955224335193634, 0.0, 0.0, 0.049576520919799805, 0.0, 0.0, 0.04930543899536133, 0.0, 0.0, 0.048873186111450195, 0.0, 0.0, 0.0504765510559082, 0.0, 0.0, 0.05312228202819824, 0.00614725798368454, 0.02055291272699833, 0.0002558976411819458, 0.0022656433284282684, -0.008128729648888111, 0.0008359421044588089, -0.006450596731156111, 0.009024538099765778, -0.00012606754899024963, -0.047381073236465454, -0.03812509775161743, -0.001726888120174408, -0.000976312905550003, 0.007607597857713699, -0.008565552532672882, -0.009102951735258102, -0.0033919508568942547, -0.00393433915451169, 0.009401515126228333, 0.004530007019639015, -0.0037482669577002525, 0.01022326946258545, 0.01176241971552372, -0.0011631865054368973, -0.006895231548696756, -0.00036480091512203217, 0.006253061816096306, 0.00189979188144207, 0.0050018662586808205, 0.018617086112499237, 0.0015620412304997444, 0.0012419968843460083, 0.005598190240561962, 0.0013406053185462952, 0.0006483495235443115, 0.0003972090780735016, -0.0008581662550568581, 0.0010636504739522934, -0.02417723461985588, -0.03958888724446297, 0.0024013835936784744, 0.0005236705765128136, 0.0035973433405160904, -0.0017062127590179443, -0.0026745377108454704, 0.00273737404...<74920 chars>"
+    }
+   ],
+   "role": "user"
+  }
+ ],
+ "generationConfig": {
+  "maxOutputTokens": 65536,
+  "thinkingConfig": {
+   "includeThoughts": true,
+   "thinkingLevel": "HIGH"
+  }
+ },
+ "systemInstruction": {
+  "parts": [
+   {
+    "text": "<RobotWorld>\nYou are the robot's policy, running through the locally source-built Codex app-server.\nUse only dynamic robot tools to control the local simulator. No reset, teleportation, scene/physics edits, private evaluator queries or file/network bypass. Shell is for calculations in /workspace. Only allowlisted observations are in /observations. No pretrained task controller is supplied unless the project explicitly declares one.\napply_action executes the whole native action vector simultaneously, with its original scaling, actuators and controller. A completed tool call is not task success. observe costs no physics steps. The step budget counts native env.step calls, not tokens, physics substeps or tool calls. Physics pauses during LLM reasoning, shell computation and between callbacks: this is NOT a measurement of real-time inference latency.\nOnly the original actor policy group is supplied. It may include simulator-derived state, commands or a task's native predictor; consult this task's explicit observation contract. Never claim pure visual control if state is included. Critic/privileged evaluator observations are excluded. Third-person review video is never a policy input. Native sensor images, if any, are labelled separately.\nAt tool boundaries you receive current plus at most four historical observations sampled every two tool observations. Each includes its actual control_step; history does NOT mean every second physical step. Callback feedback is current at every control step. Review videos record every control step independently of prompt history.\nContinue attempting until native termination or the allowed budget. A final text answer does not stop an active episode. Preserve the original task objective; do not optimize an invented success rule or call survival success where upstream reports only rewards/metrics.\nVisual memory: each observation packet contains the current observation and up to four historical observations sampled every two observation rou...<18815 chars>"
+   }
+  ],
+  "role": "user"
+ },
+ "tools": [
+  {
+   "functionDeclarations": [
+    {
+     "description": "Execute a command in the workspace. Operating System: linux. Shell: bash. Each command runs in a new session (working directory changes and environment variables do not persist across calls). Commands that do not finish within the specified wait time continue running in the background as tasks; the system will notify you when they finish, so do not poll their status or set timers to check on them.",
+     "name": "run_command",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "CommandLine": {
+        "description": "The exact command line string to execute.",
+        "type": "string"
+       },
+       "IsDaemon": {
+        "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate.",
+        "type": "boolean"
+       },
+       "WaitMsBeforeAsync": {
+        "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background.",
+        "type": "integer"
+       },
+       "toolSummary": {
+        "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "CommandLine",
+       "toolSummary",
+       "WaitMsBeforeAsync"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "This is a tool from the robotworld MCP server.\nRead current native policy observation without advancing physics.",
+     "name": "mcp_robotworld_observe",
+     "parametersJsonSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "note": {
+        "type": "string"
+       },
+       "toolSummary": {
+        "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "note",
+       "toolSummary"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "This is a tool from the robotworld MCP server.\nExecute the simultaneous native action vector for the requested control steps. Follow the zero-based ACTION CONTRACT in system instructions for each channel, physical gain, zero value and sign; these are not generic strength percentages. {'dim': 29, 'lower': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None], 'upper': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None], 'terms': [{'name': 'JointPositionAction', 'dim': 29, 'config': {'class_type': 'isaaclab.envs.mdp.actions.joint_actions:JointPositionAction', 'asset_name': 'robot', 'debug_vis': False, 'clip': {'.*': [-100.0, 100.0]}, 'joint_names': ['.*'], 'scale': {'.*_hip_yaw_joint': 0.5475464652142303, '.*_hip_roll_joint': 0.3506614663788243, '.*_hip_pitch_joint': 0.5475464652142303, '.*_knee_joint': 0.3506614663788243, '.*_ankle_pitch_joint': 0.43857731392336724, '.*_ankle_roll_joint': 0.43857731392336724, 'waist_roll_joint': 0.43857731392336724, 'waist_pitch_joint': 0.43857731392336724, 'waist_yaw_joint': 0.5475464652142303, '.*_shoulder_pitch_joint': 0.43857731392336724, '.*_shoulder_roll_joint': 0.43857731392336724, '.*_shoulder_yaw_joint': 0.43857731392336724, '.*_elbow_joint': 0.43857731392336724, '.*_wrist_roll_joint': 0.43857731392336724, '.*_wrist_pitch_joint': 0.07450087032950714, '.*_wrist_yaw_joint': 0.07450087032950714}, 'offset': 0.0, 'preserve_order': False, 'use_default_offset': True}, 'resolved_joint_names': ['left_hip_pitch_joint', 'right_hip_pitch_joint', 'waist_yaw_joint', 'left_hip_roll_joint', 'right_hip_roll_joint', 'waist_roll_joint', 'left_hip_yaw_joint', 'right_hip_yaw_joint', 'waist_pitch_joint', 'left_knee_joint', 'right_knee_joint', 'left_shoulder_pitch_joint', 'right_shoulder_pitch_joint', 'left_...<9130 chars>",
+     "name": "mcp_robotworld_apply_action",
+     "parametersJsonSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "action": {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 29,
+        "minItems": 29,
+        "type": "array"
+       },
+       "note": {
+        "type": "string"
+       },
+       "steps": {
+        "maximum": 50,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "toolSummary": {
+        "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "note",
+       "action",
+       "steps",
+       "toolSummary"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "Lists the available resources from an MCP server.",
+     "name": "list_resources",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "ServerName": {
+        "description": "Name of the server to list available resources from.",
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "ServerName"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "description": "Retrieves a specified resource's contents.",
+     "name": "read_resource",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "ServerName": {
+        "description": "Name of the server to read the resource from.",
+        "type": "string"
+       },
+       "Uri": {
+        "description": "Unique identifier for the resource.",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     }
+    },
+    {
+     "description": "Manage the background tasks of this conversation: 'list' the running tasks, check a task's 'status' and recent log output, 'send_input' to a running task, or 'kill' one. Refer to tasks by the TaskId that 'list' reports; keep task references human-readable when talking to the user.",
+     "name": "manage_task",
+     "parametersJsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+       "Action": {
+        "description": "'list' reports the running tasks; the other actions operate on the task named in TaskId.",
+        "enum": [
+         "list",
+         "kill",
+         "status",
+         "send_input"
+        ],
+        "type": "string"
+       },
+       "Input": {
+        "description": "Input to deliver to the task. Required for 'send_input'.",
+        "type": "string"
+       },
+       "TaskId": {
+        "description": "Task to manage, as reported by 'list'. Required for 'kill', 'status' and 'send_input'.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "Action"
+      ],
+      "type": "object"
+     }
+    }
+   ]
+  }
+ ]
+}

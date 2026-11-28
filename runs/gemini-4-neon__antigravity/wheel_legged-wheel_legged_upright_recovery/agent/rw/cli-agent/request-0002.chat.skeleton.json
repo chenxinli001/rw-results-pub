@@ -1,0 +1,205 @@
+{
+ "model": "google/gemini-4-neon",
+ "messages": [
+  {
+   "role": "system",
+   "content": "<RobotWorld>\nYou are the robot's policy, running through the locally source-built Codex app-server.\nUse only dynamic robot tools to control the local simulator. No reset, teleportation, scene/physics edits, private evaluator queries or file/network bypass. Shell is for calculations in /workspace. Only allowlisted observations are in /observations. No pretrained task controller is supplied unless the project explicitly declares one.\napply_action executes the whole native action vector simultaneously, with its original scaling, actuators and controller. A completed tool call is not task success. observe costs no physics steps. The step budget counts native env.step calls, not tokens, physics substeps or tool calls. Physics pauses during LLM reasoning, shell computation and between callbacks: this is NOT a measurement of real-time inference latency.\nOnly the original actor policy group is supplied. It may include simulator-derived state, commands or a task's native predictor; consult this task's explicit observation contract. Never claim pure visual control if state is included. Critic/privileged evaluator observations are excluded. Third-person review video is never a policy input. Native sensor images, if any, are labelled separately.\nAt tool boundaries you receive current plus at most four historical observations sampled every two tool observations. Each includes its actual control_step; history does NOT mean every second physical step. Callback feedback is current at every control step. Review videos record every control step independently of prompt history.\nContinue attempting until native termination or the allowed budget. A final text answer does not stop an active episode. Preserve the original task objective; do not optimize an invented success rule or call survival success where upstream reports only rewards/metrics.\nVisual memory: each observation packet contains the current observation and up to four historical observations sampled every two observation rou...<13285 chars>"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "<USER_REQUEST>\nCURRENT observation 0; env step 0\nCURRENT observation=0\n{\"control_step\": 0, \"dt\": 0.01, \"native_policy_terms\": {\"base_lin_vel\": [-0.32430052757263184, -0.23728780448436737, -0.13999953866004944], \"base_ang_vel\": [0.1482364535331726, 0.007771003991365433, -0.050076574087142944], \"projected_gravity\": [-0.20924389362335205, 0.08050157129764557, -0.9704054594039917], \"velocity_commands\": [0.016336556524038315, 0.06448367238044739, 1.19646418094635], \"leg_joint_pos\": [0.0010869326069951057, -0.001743135042488575, 0.004221704788506031, -0.0050905183888971806], \"leg_joint_vel\": [-0.004941058810800314, -0.008783997967839241, 0.0054974742233753204, -0.008992506191134453], \"theta0\": [-0.001963019371032715, 0.02206134796142578], \"theta0_dot\": [0.0, 0.0], \"L0\": [1.1947717666625977, 1.178044319152832], \"L0_dot\": [0.0, 0.0], \"joint_wheel_vel\": [0.0, 0.0], \"actions\": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, \"last_requested_action\": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], \"episode_terminated\": false, \"episode_steps_remaining\": 2000}\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-11-23T13:40:10Z.\n</ADDITIONAL_METADATA>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini 4 Argon (High). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.\n</USER_SETTINGS_CHANGE>"
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "run_command",
+    "description": "Execute a command in the workspace. Operating System: linux. Shell: bash. Each command runs in a new session (working directory changes and environment variables do not persist across calls). Commands that do not finish within the specified wait time continue running in the background as tasks; the system will notify you when they finish, so do not poll their status or set timers to check on them.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "CommandLine": {
+       "description": "The exact command line string to execute.",
+       "type": "string"
+      },
+      "IsDaemon": {
+       "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate.",
+       "type": "boolean"
+      },
+      "WaitMsBeforeAsync": {
+       "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background.",
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "CommandLine",
+      "toolSummary",
+      "WaitMsBeforeAsync"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_observe",
+    "description": "This is a tool from the robotworld MCP server.\nRead current native policy observation without advancing physics.",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_apply_action",
+    "description": "This is a tool from the robotworld MCP server.\nExecute the simultaneous native action vector for the requested control steps. Follow the zero-based ACTION CONTRACT in system instructions for each channel, physical gain, zero value and sign; these are not generic strength percentages. {'dim': 6, 'lower': [-1.0, -1.0, -1.0, -1.0, -1.0, -1.0], 'upper': [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], 'terms': [{'name': 'vmc', 'dim': 6, 'config': {'class_type': 'wheel_legged_robot.tasks.manager_based.wheel_legged_robot.mdp.actions:VMCAction', 'asset_name': 'robot', 'debug_vis': False, 'clip': None, 'joint_names': ['lf0_Joint', 'lf1_Joint', 'l_wheel_Joint', 'rf0_Joint', 'rf1_Joint', 'r_wheel_Joint'], 'action_scale_theta': 0.35, 'action_scale_l0': 0.06, 'action_scale_vel': 24.0, 'action_clip': 1.0, 'l0_offset': 0.237, 'l0_min': 0.18, 'l0_max': 0.3, 'singularity_epsilon': 0.05, 'feedforward_force': 60.0, 'kp_theta': 60.0, 'kd_theta': 3.0, 'kp_l0': 600.0, 'kd_l0': 20.0, 'kp_wheel': 0.5, 'kp_wheel_integral': 0.2, 'wheel_integral_limit_ratio': 0.25, 'offset': 0.054, 'l1': 0.15, 'l2': 0.25, 'randomize_kp': True, 'randomize_kp_range': [0.9, 1.1], 'randomize_kd': True, 'randomize_kd_range': [0.9, 1.1], 'randomize_torque_scale': True, 'randomize_torque_scale_range': [0.9, 1.1]}, 'resolved_joint_names': None, 'scale': None, 'offset': None}], 'description': 'Native ordered action-manager terms; null bounds mean unbounded, not [-1,1].', 'control_names': ['left_virtual_leg_angle', 'left_virtual_leg_length', 'left_wheel_velocity', 'right_virtual_leg_angle', 'right_virtual_leg_length', 'right_wheel_velocity'], 'units': ['normalized', 'normalized', 'normalized', 'normalized', 'normalized', 'normalized'], 'target_scales': [0.35, 0.06, 24.0, 0.35, 0.06, 24.0], 'target_offsets': [0.0, 0.237, 0.0, 0.0, 0.237, 0.0], 'leg_length_target_bounds_m': [0.18, 0.3], 'bound_source': 'Original WheelLeggedVMCEnv.step clamps input[-1,1] and VMC.process_actions repeats action_clip=1.'}\n\nACTION CONTRACT — T07\nUse exactly ...<4466 chars>",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "action": {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 6,
+       "minItems": 6,
+       "type": "array"
+      },
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 50,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "action",
+      "steps",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "list_resources",
+    "description": "Lists the available resources from an MCP server.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to list available resources from.",
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "ServerName"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "read_resource",
+    "description": "Retrieves a specified resource's contents.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to read the resource from.",
+       "type": "string"
+      },
+      "Uri": {
+       "description": "Unique identifier for the resource.",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "manage_task",
+    "description": "Manage the background tasks of this conversation: 'list' the running tasks, check a task's 'status' and recent log output, 'send_input' to a running task, or 'kill' one. Refer to tasks by the TaskId that 'list' reports; keep task references human-readable when talking to the user.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "Action": {
+       "description": "'list' reports the running tasks; the other actions operate on the task named in TaskId.",
+       "enum": [
+        "list",
+        "kill",
+        "status",
+        "send_input"
+       ],
+       "type": "string"
+      },
+      "Input": {
+       "description": "Input to deliver to the task. Required for 'send_input'.",
+       "type": "string"
+      },
+      "TaskId": {
+       "description": "Task to manage, as reported by 'list'. Required for 'kill', 'status' and 'send_input'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Action"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ ],
+ "max_tokens": 65536,
+ "reasoning": {
+  "effort": "high"
+ },
+ "stream": true,
+ "stream_options": {
+  "include_usage": true
+ }
+}

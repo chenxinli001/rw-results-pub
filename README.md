@@ -9,6 +9,12 @@ Results as of 2026-11-25:
 | group | tasks | success | fail | pass@1 |
 |---|---|---|---|---|
 | `gpt-6.2-astra__codex` | 84 | 26 | 58 | 31.0% (26/84) |
+| `gemini-4-neon__antigravity` | 84 | 23 | 61 | 27.4% (23/84) |
+| `gemini-4-carbon__antigravity` | 84 | 21 | 63 | 25.0% (21/84) |
+| `gemini-4-argon__antigravity` | 84 | 18 | 66 | 21.4% (18/84) |
+| `opus-5.5__claude-code` | 15 | 1 | 14 | 6.7% (1/15) |
+
+`opus-5.5__claude-code` covers only the 15 RoboDojo tasks (1M-token context window).
 
 [`slots.csv`](slots.csv) lists every slot: outcome, final reason, deciding attempt, number of attempts,
 source run, trajectory folder, and whether the episode has a video.

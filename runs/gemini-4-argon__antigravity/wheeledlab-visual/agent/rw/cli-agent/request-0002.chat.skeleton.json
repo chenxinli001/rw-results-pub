@@ -1,0 +1,217 @@
+{
+ "model": "google/gemini-4-argon",
+ "messages": [
+  {
+   "role": "system",
+   "content": "<RobotWorld>\nYou drive one RC car in the original WheeledLab task using native robot tools. No resets, teleportation, scene/physics edits, hidden evaluation queries, or simulator access through shell/files. Only dynamic driving tools advance simulation. Shell is for calculations in /workspace; assume python3 and standard-library math, not NumPy. Do not use shell/network to bypass robot tools.\nVehicle interface: native action=[normalized_speed,normalized_steering], each in[-1,1]. The original action term clips, scales by[3.0,0.488] with zero offset, then clamps negative speed to zero. No reverse is available. Speed is a wheel-velocity target in m/s, not force throttle or guaranteed actual vehicle velocity. Steering is a central command converted through the ORIGINAL tan-steering logic; do not assume wheel joint angles equal0.488*action. Wheel radius0.05m; MuSHR wheelbase0.325m, width0.2m; F1Tenth wheelbase0.365m, width0.284m. Original friction, drives, suspension and randomization remain active. No automatic stabilizer or route planner is supplied.\nDrive holds the same native action for requested steps; all driven wheels and steering are updated simultaneously by upstream. Zero speed does not instantaneously freeze the car. Use observed motion and short segments near boundaries. Observe costs no physics step. LLM reasoning and shell computation pause physics.\nObservations: native_policy_terms are the upstream policy group AFTER configured corruption/augmentation, with original term names, scales and ordering. World xyz is metres, Z up; root_euler_xyz is radians; base velocities are in the vehicle frame. Pose/velocity corruption may be active. Do not interpret noisy pose as exact localization. Term 'last_action' is normalized, not physical speed. No ground-truth reward, terminal predicate internals, traversability label map or hidden goal coordinates are exposed. Only original policy measurements are available. The observer video is for review and is not a policy inpu...<8578 chars>"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "<USER_REQUEST>\nCURRENT observation 0; env step 0\nCURRENT observation=0\n{\"control_step\": 0, \"dt\": 0.2, \"native_policy_terms\": {\"camera\": {\"representation\": \"native augmented normalized grayscale, cropped lower 40x80\", \"image_in_tool_response\": true}, \"base_lin_vel\": [0.0, 0.0, 0.0], \"base_ang_vel\": [0.0, 0.0, 0.0], \"last_action\": [0.0, 0.0]}, \"last_requested_action\": [0.0, 0.0], \"episode_terminated\": false, \"action_order\": [\"normalized_speed\", \"normalized_steering\"], \"action_scale\": [3.0, 0.488], \"reverse_enabled\": false, \"episode_steps_remaining\": 150}\nnative camera"
+    },
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "<image sha256=4b295a5752c791d458ebd82d9f51bacf393beff146c3d299436d45f4de001a6b bytes=1361>"
+     }
+    },
+    {
+     "type": "text",
+     "text": "</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-11-23T14:32:15Z.\n</ADDITIONAL_METADATA>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini 4 Argon (High). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.\n</USER_SETTINGS_CHANGE>"
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "run_command",
+    "description": "Execute a command in the workspace. Operating System: linux. Shell: bash. Each command runs in a new session (working directory changes and environment variables do not persist across calls). Commands that do not finish within the specified wait time continue running in the background as tasks; the system will notify you when they finish, so do not poll their status or set timers to check on them.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "CommandLine": {
+       "description": "The exact command line string to execute.",
+       "type": "string"
+      },
+      "IsDaemon": {
+       "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate.",
+       "type": "boolean"
+      },
+      "WaitMsBeforeAsync": {
+       "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background.",
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "CommandLine",
+      "toolSummary",
+      "WaitMsBeforeAsync"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_observe",
+    "description": "This is a tool from the robotworld MCP server.\nRead current native policy observation without advancing physics.",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "mcp_robotworld_drive",
+    "description": "This is a tool from the robotworld MCP server.\nApply the native normalized [speed,steering] action for 1..50 control steps. Positive speed scales to 3m/s, negative speed is clamped to zero (no reverse). Steering scales by0.488 before upstream tan steering mapping. This commands wheel speed, not guaranteed car displacement or braking.\n\nACTION CONTRACT — WheeledLab\naction[0]=normalized speed; action[1]=normalized central steering; both finite in[-1,1].\nSpeed target=3*u m/s: u=0/0.1/0.5/1 requests0/0.3/1.5/3m/s. Any negative u is clamped to zero target speed; this task cannot reverse.\nSteering parameter=0.488*u radians: u=0/0.1/-0.1/1 gives0/0.0488/-0.0488/0.488rad before the original RC-car tan conversion: both front steering-joint targets=tan(0.488*u) rad, e.g. u=0.1 gives about0.048839rad and u=1 about0.53082rad. Zero requests straight steering. In the published upright MuSHR/F1Tenth mounting, positive steering rotates about vehicle +Z (left turn when driving forward); negative steers right. Reversing reverses the nominal yaw response for the same steering input; tire slip can change the achieved yaw. Vehicle +X is forward, +Y left, +Z up, not camera image axes.\nExample action=[0.1,0] requests0.3m/s wheel-ground speed and straight steering; at dt=0.02 and steps=10 the ideal no-slip travel is6cm, not a guaranteed displacement. With wheel radius0.05m, the rear-wheel target is6rad/s in MuSHR; F1Tenth distributes wheel speeds through its native geometry. Both entries are targets, not acceleration/torque percentages or guaranteed motion. A zero speed target does not teleport velocity to zero. Tire slip and native drives remain active.\nOne control step=0.2s; steps=10 holds ONE command for2s, not ten increasing commands. coding_control, if enabled, may update both entries every tick.\nThese numerical examples explain units and gain, not safe speeds or a supplied driving controller.\n",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "action": {
+       "items": {
+        "maximum": 1,
+        "minimum": -1,
+        "type": "number"
+       },
+       "maxItems": 2,
+       "minItems": 2,
+       "type": "array"
+      },
+      "note": {
+       "type": "string"
+      },
+      "steps": {
+       "maximum": 50,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "toolSummary": {
+       "description": "Brief 2-5 word noun phrase describing the specific task. Capitalize like a sentence. Some examples: 'Directory analysis', 'Web search', 'Git status check', 'Test execution', 'Code search'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "note",
+      "action",
+      "steps",
+      "toolSummary"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "list_resources",
+    "description": "Lists the available resources from an MCP server.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to list available resources from.",
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "required": [
+      "ServerName"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "read_resource",
+    "description": "Retrieves a specified resource's contents.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "ServerName": {
+       "description": "Name of the server to read the resource from.",
+       "type": "string"
+      },
+      "Uri": {
+       "description": "Unique identifier for the resource.",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "manage_task",
+    "description": "Manage the background tasks of this conversation: 'list' the running tasks, check a task's 'status' and recent log output, 'send_input' to a running task, or 'kill' one. Refer to tasks by the TaskId that 'list' reports; keep task references human-readable when talking to the user.",
+    "parameters": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "additionalProperties": false,
+     "properties": {
+      "Action": {
+       "description": "'list' reports the running tasks; the other actions operate on the task named in TaskId.",
+       "enum": [
+        "list",
+        "kill",
+        "status",
+        "send_input"
+       ],
+       "type": "string"
+      },
+      "Input": {
+       "description": "Input to deliver to the task. Required for 'send_input'.",
+       "type": "string"
+      },
+      "TaskId": {
+       "description": "Task to manage, as reported by 'list'. Required for 'kill', 'status' and 'send_input'.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "Action"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ ],
+ "max_tokens": 65536,
+ "reasoning": {
+  "effort": "high"
+ },
+ "stream": true,
+ "stream_options": {
+  "include_usage": true
+ }
+}
