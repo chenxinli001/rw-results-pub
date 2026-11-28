@@ -1,0 +1,212 @@
+{
+ "model": "gpt-6.2-astra",
+ "instructions": "You are the robot's policy, running through the locally source-built Codex app-server.\nUse only dynamic robot tools to control the local simulator. No reset, teleportation, scene/physics edits, private evaluator queries or file/network bypass. Shell is for calculations in /workspace. Only allowlisted observations are in /observations. No pretrained task controller is supplied unless the project explicitly declares one.\napply_action executes the whole native action vector simultaneously, with its original scaling, actuators and controller. A completed tool call is not task success. observe costs no physics steps. The step budget counts native env.step calls, not tokens, physics substeps or tool calls. Physics pauses during LLM reasoning, shell computation and between callbacks: this is NOT a measurement of real-time inference latency.\nOnly the original actor policy group is supplied. It may include simulator-derived state, commands or a task's native predictor; consult this task's explicit observation contract. Never claim pure visual control if state is included. Critic/privileged evaluator observations are excluded. Third-person review video is never a policy input. Native sensor images, if any, are labelled separately.\nAt tool boundaries you receive current plus at most four historical observations sampled every two tool observations. Each includes its actual control_step; history does NOT mean every second physical step. Callback feedback is current at every control step. Review videos record every control step independently of prompt history.\nContinue attempting until native termination or the allowed budget. A final text answer does not stop an active episode. Preserve the original task objective; do not optimize an invented success rule or call survival success where upstream reports only rewards/metrics.\nVisual memory: each observation packet contains the current observation and up to four historical observations sampled every two observation rounds, not phys...<12777 chars>",
+ "input": [
+  {
+   "type": "message",
+   "id": "msg_01a208d2-d0bf-7c23-9385-4da2976e97db",
+   "role": "developer",
+   "content": [
+    {
+     "type": "input_text",
+     "text": "Only dynamic robot tools control physics. Shell is for calculations. Continue until the episode terminates or budget ends."
+    }
+   ]
+  },
+  {
+   "type": "message",
+   "id": "msg_01a208d2-d0bf-7c23-9385-4db1e56b32c7",
+   "role": "user",
+   "content": [
+    {
+     "type": "input_text",
+     "text": "<environment_context>\n  <cwd>/logs/agent/rw/agent-workspace</cwd>\n  <shell>bash</shell>\n  <current_date>2026-11-23</current_date>\n  <timezone>Etc/UTC</timezone>\n  <filesystem><workspace_roots><root>/logs/agent/rw/agent-workspace</root></workspace_roots><permission_profile type=\"disabled\"><file_system type=\"unrestricted\" /></permission_profile></filesystem>\n</environment_context>"
+    }
+   ]
+  },
+  {
+   "type": "message",
+   "id": "msg_01a208d2-d0d0-7fd3-8d07-1fca926bf33b",
+   "role": "user",
+   "content": [
+    {
+     "type": "input_text",
+     "text": "CURRENT observation 0; env step 0\nCURRENT observation=0\n{\"control_step\": 0, \"dt\": 0.02, \"native_policy_terms\": {\"base_lin_vel\": [-0.09940898418426514, 0.06182015687227249, 0.03428620845079422], \"base_ang_vel\": [-0.11211087554693222, 0.023519590497016907, -0.17980144917964935], \"projected_gravity\": [-0.047746315598487854, -0.005901794880628586, -1.029589056968689], \"velocity_commands\": [-0.458706259727478, -0.9746105670928955, 0.1361379623413086], \"joint_pos\": [0.0021196631714701653, 0.001544138416647911, 0.00048225000500679016, 0.00043675024062395096, -0.0051879072561860085, -0.002376456744968891, -0.00743761844933033, -0.00992385670542717, -0.00970493908971548, -0.0062539465725421906, -0.0042936354875564575, -0.001015990972518921], \"joint_vel\": [0.1630399227142334, -0.2614701986312866, 0.6332557201385498, -0.7635778188705444, 0.337796688079834, 0.19524097442626953, -0.0806891918182373, 1.0426719188690186, 0.7438898086547852, 0.9268722534179688, 0.6361680030822754, 0.851036548614502], \"actions\": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, \"last_requested_action\": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], \"episode_terminated\": false, \"world_goal_relative_body_m\": [2.5, 0.0], \"goal_observation_condition\": \"World-added ideal relative localization; not original actor observation\", \"episode_steps_remaining\": 1000}\n"
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "name": "exec_command",
+   "description": "Runs a command in a PTY, returning output or a session ID for ongoing interaction.",
+   "strict": false,
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "cmd": {
+      "type": "string",
+      "description": "Shell command to execute."
+     },
+     "justification": {
+      "type": "string",
+      "description": "User-facing approval question for `require_escalated`; omit otherwise."
+     },
+     "login": {
+      "type": "boolean",
+      "description": "True runs the shell with -l/-i semantics; false disables them. Defaults to true."
+     },
+     "max_output_tokens": {
+      "type": "number",
+      "description": "Output token budget. Defaults to 10000 tokens; larger requests may be capped by policy."
+     },
+     "prefix_rule": {
+      "type": "array",
+      "description": "Reusable approval prefix for `cmd`, only with `sandbox_permissions: \"require_escalated\"`; for example [\"git\", \"pull\"].",
+      "items": {
+       "type": "string"
+      }
+     },
+     "sandbox_permissions": {
+      "type": "string",
+      "description": "Per-command sandbox override. Defaults to `use_default`; use `require_escalated` for unsandboxed execution.",
+      "enum": [
+       "use_default",
+       "require_escalated"
+      ]
+     },
+     "shell": {
+      "type": "string",
+      "description": "Shell binary to launch. Defaults to the user's default shell."
+     },
+     "tty": {
+      "type": "boolean",
+      "description": "True allocates a PTY for the command; false or omitted uses plain pipes."
+     },
+     "workdir": {
+      "type": "string",
+      "description": "Working directory for the command. Defaults to the turn cwd."
+     },
+     "yield_time_ms": {
+      "type": "number",
+      "description": "Wait before yielding output. Defaults to 10000 ms; effective range is 250-30000 ms."
+     }
+    },
+    "required": [
+     "cmd"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "type": "function",
+   "name": "write_stdin",
+   "description": "Writes characters to an existing unified exec session and returns recent output.",
+   "strict": false,
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "chars": {
+      "type": "string",
+      "description": "Bytes to write to stdin. Defaults to empty, which polls without writing."
+     },
+     "max_output_tokens": {
+      "type": "number",
+      "description": "Output token budget. Defaults to 10000 tokens; larger requests may be capped by policy."
+     },
+     "session_id": {
+      "type": "number",
+      "description": "Identifier of the running unified exec session."
+     },
+     "yield_time_ms": {
+      "type": "number",
+      "description": "Wait before yielding output. Non-empty writes default to 250 ms and cap at 30000 ms; empty polls wait 5000-300000 ms by default."
+     }
+    },
+    "required": [
+     "session_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "type": "namespace",
+   "name": "mcp__robotworld",
+   "description": "Tools in the mcp__robotworld namespace.",
+   "tools": [
+    {
+     "type": "function",
+     "name": "apply_action",
+     "description": "Execute the simultaneous native action vector for the requested control steps. Follow the zero-based ACTION CONTRACT in system instructions for each channel, physical gain, zero value and sign; these are not generic strength percentages. {'dim': 12, 'lower': [None, None, None, None, None, None, None, None, None, None, None, None], 'upper': [None, None, None, None, None, None, None, None, None, None, None, None], 'terms': [{'name': 'joint_pos', 'dim': 12, 'config': {'class_type': 'isaaclab.envs.mdp.actions.joint_actions:JointPositionAction', 'asset_name': 'robot', 'debug_vis': False, 'clip': None, 'joint_names': ['.*'], 'scale': 0.25, 'offset': 0.0, 'preserve_order': False, 'use_default_offset': True}, 'resolved_joint_names': ['FL_hip_joint', 'FR_hip_joint', 'RL_hip_joint', 'RR_hip_joint', 'FL_thigh_joint', 'FR_thigh_joint', 'RL_thigh_joint', 'RR_thigh_joint', 'FL_calf_joint', 'FR_calf_joint', 'RL_calf_joint', 'RR_calf_joint'], 'scale': 0.25, 'offset': [[0.10000000149011612, -0.10000000149011612, 0.10000000149011612, -0.10000000149011612, 0.800000011920929, 0.800000011920929, 1.0, 1.0, -1.5, -1.5, -1.5, -1.5]]}], 'description': 'Native ordered action-manager terms; null bounds mean unbounded, not [-1,1].'}\n\nACTION CONTRACT — T10\nUse exactly 12 finite scalars in action[0] through action[11], in the order below. All channels act simultaneously.\nOne control step = 0.02 s. Holding steps=10 lasts 0.2 simulated seconds; steps=50 lasts 1 s, unless terminated earlier.\napply_action repeats the SAME command for its steps; it does not multiply its amplitude or interpolate a trajectory. A repeated position target stays absolute relative to its stated reference; an increment interface explicitly accumulates.\nMagnitude examples below are unit conversions, NOT recommended motions, safe ranges or measured gains. Input 1 is not universally maximum strength. Input limits, processed-target clipping and physical actuator limits are different.\nPositive joint commands increase that named ...<4764 chars>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "action": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 12
+       },
+       "note": {
+        "type": "string"
+       },
+       "steps": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "note",
+       "action",
+       "steps"
+      ],
+      "additionalProperties": false
+     }
+    },
+    {
+     "type": "function",
+     "name": "observe",
+     "description": "Read current native policy observation without advancing physics.",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "note": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "note"
+      ],
+      "additionalProperties": false
+     }
+    }
+   ]
+  }
+ ],
+ "tool_choice": "auto",
+ "parallel_tool_calls": true,
+ "reasoning": {
+  "effort": "xhigh"
+ },
+ "store": false,
+ "stream": true,
+ "include": [
+  "reasoning.encrypted_content"
+ ],
+ "prompt_cache_key": "01a208d2-cf6d-71a2-88f7-34b75ffc6e48",
+ "text": {
+  "verbosity": "low"
+ },
+ "client_metadata": {
+  "session_id": "01a208d2-cf6d-71a2-88f7-34b75ffc6e48",
+  "turn_id": "01a208d2-d06e-7853-8dbc-173e8fa959f2",
+  "root_turn_id": "01a208d2-d06e-7853-8dbc-173e8fa959f2",
+  "x-codex-turn-metadata": "{\"installation_id\":\"8b7d7e53-7236-423d-b681-19337a4dab49\",\"session_id\":\"01a208d2-cf6d-71a2-88f7-34b75ffc6e48\",\"thread_id\":\"01a208d2-cf6d-71a2-88f7-34b75ffc6e48\",\"agent_name\":\"/root\",\"turn_id\":\"01a208d2-d06e-7853-8dbc-173e8fa959f2\",\"window_id\":\"01a208d2-cf6d-71a2-88f7-34b75ffc6e48:0\",\"window_number\":0,\"context_window_id\":\"01a208d2-cf6d-71a2-88f7-34c88772b046\",\"request_kind\":\"turn\",\"root_turn_id\":\"01a208d2-d06e-7853-8dbc-173e8fa959f2\",\"thread_source\":\"user\",\"sandbox\":\"none\",\"sandbox_mode\":\"danger-full-access\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1795444363386}",
+  "x-codex-installation-id": "8b7d7e53-7236-423d-b681-19337a4dab49",
+  "thread_id": "01a208d2-cf6d-71a2-88f7-34b75ffc6e48",
+  "x-codex-window-id": "01a208d2-cf6d-71a2-88f7-34b75ffc6e48:0"
+ }
+}
